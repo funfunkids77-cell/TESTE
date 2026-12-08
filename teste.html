@@ -73,62 +73,70 @@
       <p id="modal-message" class="text-sm text-slate-600 mb-4 leading-relaxed font-normal">Tem certeza que deseja continuar?</p>
 
       <!-- Cartão de detalhes do lançamento (preenchido dinamicamente ao excluir) -->
-      <div id="modal-details-card" class="hidden bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 mb-6 space-y-2 text-xs">
-        <div class="flex justify-between items-center">
-          <span class="text-slate-400 font-normal">Descrição</span>
-          <span id="modal-detail-desc" class="font-medium text-slate-800">-</span>
-        </div>
-        <div class="flex justify-between items-center">
-          <span class="text-slate-400 font-normal">Participante / Data</span>
-          <span id="modal-detail-meta" class="font-normal text-slate-600">-</span>
-        </div>
-        <div class="flex justify-between items-center pt-1.5 border-t border-slate-200/70">
-          <span class="text-slate-400 font-normal">Valor</span>
-          <span id="modal-detail-amount" class="font-semibold text-slate-800">-</span>
-        </div>
-      </div>
-
-      <div class="flex justify-end gap-2.5">
-        <button id="modal-cancel" type="button" class="px-4 py-2.5 rounded-2xl text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 transition">
-          Cancelar
-        </button>
-        <button id="modal-confirm" type="button" class="px-4 py-2.5 rounded-2xl text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 transition shadow-sm shadow-sky-200/60">
-          Sim, excluir
+  <!-- Modal para Adicionar Nova Pessoa -->
+  <div id="add-person-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl shadow-xl max-w-md w-full p-6 border border-slate-200/80">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-semibold text-slate-800">Adicionar Novo Participante</h3>
+        <button id="close-add-person-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
         </button>
       </div>
+      <p class="text-xs text-slate-500 font-normal mb-5 leading-relaxed">Crie uma nova aba individual para acompanhar receitas e despesas de mais uma pessoa na planilha.</p>
+      <form id="add-person-form" class="space-y-4">
+        <div>
+          <label for="input-new-person-name" class="block text-xs font-medium text-slate-600 mb-1.5">Nome do Participante</label>
+          <input type="text" id="input-new-person-name" placeholder="Ex: Daniel Souza" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-sky-200 focus:border-sky-400 text-sm outline-none transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-2">Tom de Identificação (Azul / Cinza Suave)</label>
+          <div id="color-picker-container" class="grid grid-cols-5 gap-2.5">
+            <!-- Opções de cores suaves inseridas via JS -->
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" id="cancel-add-person-btn" class="px-4 py-2 rounded-2xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-2xl text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 transition shadow-sm shadow-sky-200">Adicionar Pessoa</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- Modal para Editar Nomes das 3 Pessoas -->
+  <!-- Modal para Gerenciar Pessoas (Editar Nomes e Excluir Participantes) -->
   <div id="names-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
-    <div class="bg-white rounded-3xl shadow-xl max-w-md w-full p-6 border border-slate-200/80">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-base font-semibold text-slate-800">Personalizar Participantes</h3>
+    <div class="bg-white rounded-3xl shadow-xl max-w-lg w-full p-6 border border-slate-200/80 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <h3 class="text-base font-semibold text-slate-800">Gerenciar Participantes</h3>
+          <p class="text-xs text-slate-500 font-normal mt-0.5">Edite nomes, adicione ou remova pessoas da planilha</p>
+        </div>
         <button id="close-names-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-slate-100 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
       </div>
-      <p class="text-xs text-slate-500 font-normal mb-5 leading-relaxed">Defina os nomes das 3 pessoas para identificar cada aba e os gráficos individuais.</p>
-      <form id="names-form" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1.5">Pessoa 1 (Azul Celeste)</label>
-          <input type="text" id="input-name-p1" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-sky-200 focus:border-sky-400 text-sm outline-none transition" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1.5">Pessoa 2 (Azul Oceano)</label>
-          <input type="text" id="input-name-p2" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-sky-200 focus:border-sky-400 text-sm outline-none transition" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1.5">Pessoa 3 (Ardósia Suave)</label>
-          <input type="text" id="input-name-p3" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:ring-2 focus:ring-sky-200 focus:border-sky-400 text-sm outline-none transition" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="cancel-names-btn" class="px-4 py-2 rounded-2xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-2xl text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 transition shadow-sm shadow-sky-200">Salvar Nomes</button>
+
+      <form id="names-form" class="flex-1 overflow-y-auto pr-1 space-y-3 my-4">
+        <div id="manage-people-list" class="space-y-3">
+          <!-- Lista dinâmica de participantes inserida via JS -->
         </div>
       </form>
+
+      <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+        <button type="button" id="modal-open-add-person" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-medium bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/70 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+          </svg>
+          Nova Pessoa
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="cancel-names-btn" class="px-4 py-2 rounded-2xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+          <button type="submit" form="names-form" class="px-4 py-2 rounded-2xl text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 transition shadow-sm shadow-sky-200">Salvar Alterações</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -144,18 +152,25 @@
             </svg>
           </div>
           <div>
-            <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Fluxo Trio</h1>
+            <h1 class="text-lg font-semibold text-slate-800 tracking-tight">Fluxo Trio & Grupo</h1>
             <p class="text-xs font-light text-slate-500">Gestão financeira minimalista em conjunto</p>
           </div>
         </div>
 
         <!-- Barra de Ações Rápidas -->
         <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-add-person-header" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-medium bg-sky-500 hover:bg-sky-600 text-white shadow-sm shadow-sky-200/70 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"></path>
+            </svg>
+            + Nova Pessoa
+          </button>
+
           <button id="btn-edit-names" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-medium bg-slate-100/80 hover:bg-slate-200/70 text-slate-600 transition">
             <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
             </svg>
-            Editar Nomes
+            Gerenciar Pessoas
           </button>
 
           <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-medium bg-slate-100/80 hover:bg-slate-200/70 text-slate-600 transition">
@@ -182,24 +197,9 @@
         </div>
       </div>
 
-      <!-- Navegação por Abas (Visão Geral + 3 Pessoas) -->
-      <nav aria-label="Abas de Participantes" class="mt-4 flex gap-2 overflow-x-auto pb-1">
-        <button data-tab="all" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-medium transition whitespace-nowrap">
-          <span class="w-2 h-2 rounded-full bg-slate-500"></span>
-          <span>Visão Geral (3 Pessoas)</span>
-        </button>
-        <button data-tab="p1" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-medium transition whitespace-nowrap">
-          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-          <span id="tab-label-p1">Ana Clara</span>
-        </button>
-        <button data-tab="p2" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-medium transition whitespace-nowrap">
-          <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-          <span id="tab-label-p2">Bruno Silva</span>
-        </button>
-        <button data-tab="p3" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-medium transition whitespace-nowrap">
-          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-          <span id="tab-label-p3">Carla Mendes</span>
-        </button>
+      <!-- Navegação Dinâmica por Abas (Visão Geral + Participantes) -->
+      <nav id="tabs-nav" aria-label="Abas de Participantes" class="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
+        <!-- Abas renderizadas dinamicamente via JS -->
       </nav>
     </div>
   </header>
@@ -337,9 +337,7 @@
           <div>
             <label for="tx-person" class="block text-xs font-medium text-slate-600 mb-1.5">Participante</label>
             <select id="tx-person" required class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus:bg-white text-sm font-normal text-slate-700 focus:ring-2 focus:ring-sky-200 focus:border-sky-400 outline-none transition">
-              <option value="p1">Ana Clara</option>
-              <option value="p2">Bruno Silva</option>
-              <option value="p3">Carla Mendes</option>
+              <!-- Opções preenchidas dinamicamente via JS -->
             </select>
           </div>
 
@@ -461,7 +459,7 @@
       // =========================================================================
       // 1. CONSTANTES E PALETA CINZA & AZUL CLARO
       // =========================================================================
-      const STORAGE_KEY = 'fluxo_trio_soft_v1';
+      const STORAGE_KEY = 'fluxo_trio_dynamic_v2';
 
       const CATEGORIES = [
         { name: 'Moradia', color: '#0284C7' },        // Azul Oceano
@@ -475,14 +473,21 @@
         { name: 'Outros', color: '#CBD5E1' },         // Cinza Claro
       ];
 
-      const PERSON_STYLES = {
-        p1: { badgeBg: 'bg-sky-50', badgeText: 'text-sky-700', border: 'border-sky-100', dot: 'bg-sky-400' },
-        p2: { badgeBg: 'bg-sky-100/70', badgeText: 'text-sky-800', border: 'border-sky-200/70', dot: 'bg-sky-600' },
-        p3: { badgeBg: 'bg-slate-100', badgeText: 'text-slate-700', border: 'border-slate-200/80', dot: 'bg-slate-400' },
-      };
+      // Paleta de temas suaves em azul claro e cinza para participantes
+      const PERSON_COLOR_THEMES = [
+        { id: 'sky', label: 'Azul Celeste', badgeBg: 'bg-sky-50', badgeText: 'text-sky-700', border: 'border-sky-200/80', dot: 'bg-sky-400', hex: '#38BDF8' },
+        { id: 'ocean', label: 'Azul Oceano', badgeBg: 'bg-sky-100/80', badgeText: 'text-sky-800', border: 'border-sky-300/70', dot: 'bg-sky-600', hex: '#0284C7' },
+        { id: 'slate', label: 'Cinza Ardósia', badgeBg: 'bg-slate-100', badgeText: 'text-slate-700', border: 'border-slate-200/90', dot: 'bg-slate-500', hex: '#64748B' },
+        { id: 'cyan', label: 'Azul Gelo', badgeBg: 'bg-cyan-50', badgeText: 'text-cyan-800', border: 'border-cyan-200/80', dot: 'bg-cyan-500', hex: '#06B6D4' },
+        { id: 'steel', label: 'Cinza Azulado', badgeBg: 'bg-slate-200/60', badgeText: 'text-slate-800', border: 'border-slate-300/80', dot: 'bg-slate-400', hex: '#94A3B8' },
+      ];
+
+      function getPersonTheme(colorKey) {
+        return PERSON_COLOR_THEMES.find((t) => t.id === colorKey) || PERSON_COLOR_THEMES[0];
+      }
 
       // =========================================================================
-      // 2. DADOS DE EXEMPLO PRÉ-CARREGADOS (3 MESES PARA CURVA SUAVE)
+      // 2. DADOS DE EXEMPLO PRÉ-CARREGADOS (3 PESSOAS INICIAIS + 3 MESES)
       // =========================================================================
       function getDefaultDemoData() {
         const now = new Date();
@@ -496,11 +501,11 @@
         const m2 = getYm(-2);  // Dois meses atrás
 
         return {
-          names: {
-            p1: 'Ana Clara',
-            p2: 'Bruno Silva',
-            p3: 'Carla Mendes',
-          },
+          people: [
+            { id: 'p1', name: 'Ana Clara', color: 'sky' },
+            { id: 'p2', name: 'Bruno Silva', color: 'ocean' },
+            { id: 'p3', name: 'Carla Mendes', color: 'slate' },
+          ],
           transactions: [
             // Pessoa 1: Ana Clara
             { id: 'tx-101', person: 'p1', type: 'income', desc: 'Salário Mensal', category: 'Salário / Renda', amount: 5200.00, date: `${m0}-05` },
@@ -551,28 +556,58 @@
       }
 
       // =========================================================================
-      // 3. ESTADO DA APLICAÇÃO
+      // 3. ESTADO DA APLICAÇÃO E MIGRAÇÃO DE SCHEMA
       // =========================================================================
       let state = {
-        activeTab: 'all', // 'all' | 'p1' | 'p2' | 'p3'
+        activeTab: 'all', // 'all' | person.id
         filterMonth: 'ALL',
         filterCategory: 'ALL',
         filterType: 'ALL',
         searchQuery: '',
+        selectedNewPersonColor: 'sky',
         data: loadStateFromStorage(),
       };
 
       let categoryChartInstance = null;
       let trendLineChartInstance = null;
 
+      function normalizeImportedOrStoredData(parsed) {
+        if (!parsed || !Array.isArray(parsed.transactions)) return null;
+
+        // Suporte ao novo formato com array `people`
+        if (Array.isArray(parsed.people) && parsed.people.length > 0) {
+          return {
+            people: parsed.people.map((p, idx) => ({
+              id: p.id || `p-${Date.now()}-${idx}`,
+              name: String(p.name || `Pessoa ${idx + 1}`).trim(),
+              color: p.color || PERSON_COLOR_THEMES[idx % PERSON_COLOR_THEMES.length].id,
+            })),
+            transactions: parsed.transactions,
+          };
+        }
+
+        // Migração automática de backups antigos com objeto `names: { p1, p2, p3 }`
+        if (parsed.names && typeof parsed.names === 'object') {
+          const defaultColors = ['sky', 'ocean', 'slate', 'cyan', 'steel'];
+          const people = Object.keys(parsed.names).map((key, idx) => ({
+            id: key,
+            name: parsed.names[key],
+            color: defaultColors[idx % defaultColors.length],
+          }));
+          if (people.length > 0) {
+            return { people, transactions: parsed.transactions };
+          }
+        }
+
+        return null;
+      }
+
       function loadStateFromStorage() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.names && Array.isArray(parsed.transactions)) {
-              return parsed;
-            }
+            const normalized = normalizeImportedOrStoredData(JSON.parse(raw));
+            if (normalized) return normalized;
           }
         } catch (err) {
           console.error('Erro ao ler localStorage:', err);
@@ -589,63 +624,26 @@
         }
       }
 
+      function getPersonById(personId) {
+        return state.data.people.find((p) => p.id === personId) || null;
+      }
+
       // =========================================================================
-      // 4. UTILITÁRIOS DE FORMATAÇÃO E UI
+      // 3. ESTADO DA APLICAÇÃO
       // =========================================================================
-      const currencyFormatter = new Intl.NumberFormat('pt-BR', {
-        style: 'currency',
-        currency: 'BRL',
-      });
+      let state = {
+        activeTab: 'all', // 'all' | 'p1' | 'p2' | 'p3'
+        filterMonth: 'ALL',
+        filterCategory: 'ALL',
+        filterType: 'ALL',
+        searchQuery: '',
+        data: loadStateFromStorage(),
+      };
 
-      function formatCurrency(val) {
-        return currencyFormatter.format(val || 0);
-      }
+      let categoryChartInstance = null;
+      let trendLineChartInstance = null;
 
-      function formatDateBR(isoDate) {
-        if (!isoDate) return '-';
-        const [y, m, d] = isoDate.split('-');
-        return `${d}/${m}/${y}`;
-      }
-
-      function formatMonthLabel(yyyyMm) {
-        const [y, m] = yyyyMm.split('-');
-        const months = [
-          'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
-          'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
-        ];
-        return `${months[parseInt(m, 10) - 1]}/${y}`;
-      }
-
-      function getCategoryColor(catName) {
-        const found = CATEGORIES.find((c) => c.name === catName);
-        return found ? found.color : '#94A3B8';
-      }
-
-      function showToast(message, type = 'success') {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        const bgClass =
-          type === 'error'
-            ? 'bg-slate-800 text-white border border-slate-700'
-            : type === 'info'
-            ? 'bg-slate-700 text-white'
-            : 'bg-sky-600 text-white shadow-sky-200/60';
-
-        toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-lg text-xs font-medium flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
-        toast.textContent = message;
-        container.appendChild(toast);
-
-        requestAnimationFrame(() => {
-          toast.classList.remove('translate-y-2', 'opacity-0');
-        });
-
-        setTimeout(() => {
-          toast.classList.add('opacity-0', 'translate-y-2');
-          setTimeout(() => toast.remove(), 300);
-        }, 3200);
-      }
-
-      // Modal de Confirmação Customizado com suporte a detalhes do lançamento
+      // Modal de Confirmação Customizado com suporte a detalhes (lançamento ou pessoa)
       function askConfirmation({ title, subtitle, message, details = null, confirmLabel = 'Sim, excluir' }) {
         return new Promise((resolve) => {
           const modal = document.getElementById('confirm-modal');
@@ -690,17 +688,22 @@
       // 5. FILTRAGEM E CÁLCULOS
       // =========================================================================
       function getFilteredTransactions() {
+        const validPersonIds = new Set(state.data.people.map((p) => p.id));
+
         return state.data.transactions
           .filter((tx) => {
+            if (!validPersonIds.has(tx.person)) return false;
             if (state.activeTab !== 'all' && tx.person !== state.activeTab) return false;
             if (state.filterMonth !== 'ALL' && !tx.date.startsWith(state.filterMonth)) return false;
             if (state.filterCategory !== 'ALL' && tx.category !== state.filterCategory) return false;
             if (state.filterType !== 'ALL' && tx.type !== state.filterType) return false;
             if (state.searchQuery.trim() !== '') {
               const q = state.searchQuery.toLowerCase();
+              const personObj = getPersonById(tx.person);
               const matchDesc = tx.desc.toLowerCase().includes(q);
               const matchCat = tx.category.toLowerCase().includes(q);
-              if (!matchDesc && !matchCat) return false;
+              const matchPerson = personObj ? personObj.name.toLowerCase().includes(q) : false;
+              if (!matchDesc && !matchCat && !matchPerson) return false;
             }
             return true;
           })
@@ -708,18 +711,93 @@
       }
 
       // =========================================================================
-      // 6. ATUALIZAÇÃO DA INTERFACE (DOM)
+      // 6. ATUALIZAÇÃO DINÂMICA DE ABAS, SELETORES E INTERFACE (DOM)
       // =========================================================================
-      function syncNamesAcrossUI() {
-        const { p1, p2, p3 } = state.data.names;
-        document.getElementById('tab-label-p1').textContent = p1;
-        document.getElementById('tab-label-p2').textContent = p2;
-        document.getElementById('tab-label-p3').textContent = p3;
-
+      function renderDynamicTabsAndSelects() {
+        const tabsNav = document.getElementById('tabs-nav');
         const txPersonSelect = document.getElementById('tx-person');
-        txPersonSelect.options[0].text = p1;
-        txPersonSelect.options[1].text = p2;
-        txPersonSelect.options[2].text = p3;
+        const previousSelectVal = txPersonSelect.value;
+
+        // Garante que activeTab ainda exista
+        if (state.activeTab !== 'all' && !getPersonById(state.activeTab)) {
+          state.activeTab = 'all';
+        }
+
+        // 1. Renderiza Abas Dinâmicas
+        tabsNav.innerHTML = '';
+
+        const totalPeople = state.data.people.length;
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.setAttribute('data-tab', 'all');
+        const isAllActive = state.activeTab === 'all';
+        allBtn.className = isAllActive
+          ? 'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold bg-sky-500 text-white shadow-sm shadow-sky-200/70 transition whitespace-nowrap'
+          : 'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-medium text-slate-600 hover:bg-slate-100/90 transition whitespace-nowrap';
+        allBtn.innerHTML = `
+          <span class="w-2 h-2 rounded-full ${isAllActive ? 'bg-white' : 'bg-slate-500'}"></span>
+          <span>Resumo Consolidado (${totalPeople})</span>
+        `;
+        tabsNav.appendChild(allBtn);
+
+        // 2. Renderiza Aba e Opção de Select para cada Participante
+        txPersonSelect.innerHTML = '';
+
+        state.data.people.forEach((person) => {
+          const theme = getPersonTheme(person.color);
+          const isActive = state.activeTab === person.id;
+
+          // Botão da Aba
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('data-tab', person.id);
+          btn.className = isActive
+            ? 'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold bg-sky-500 text-white shadow-sm shadow-sky-200/70 transition whitespace-nowrap'
+            : 'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-medium text-slate-600 hover:bg-slate-100/90 transition whitespace-nowrap';
+
+          btn.innerHTML = `
+            <span class="w-2 h-2 rounded-full ${isActive ? 'bg-white' : theme.dot}"></span>
+            <span>${escapeHTML(person.name)}</span>
+          `;
+          tabsNav.appendChild(btn);
+
+          // Opção no Formulário de Novo Lançamento
+          const opt = document.createElement('option');
+          opt.value = person.id;
+          opt.textContent = person.name;
+          txPersonSelect.appendChild(opt);
+        });
+
+        // Botão rápido "+ Nova Pessoa" no final da barra de abas
+        const quickAddBtn = document.createElement('button');
+        quickAddBtn.type = 'button';
+        quickAddBtn.id = 'btn-add-person-tab';
+        quickAddBtn.className =
+          'flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-medium text-sky-700 bg-sky-50/80 hover:bg-sky-100 border border-dashed border-sky-200 transition whitespace-nowrap';
+        quickAddBtn.innerHTML = `
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+          </svg>
+          <span>Nova Pessoa</span>
+        `;
+        quickAddBtn.addEventListener('click', openAddPersonModal);
+        tabsNav.appendChild(quickAddBtn);
+
+        // Atualiza Badge de Visualização e seleção padrão do formulário
+        const badge = document.getElementById('active-view-badge');
+        if (state.activeTab === 'all') {
+          badge.textContent = `Resumo Consolidado (${totalPeople} ${totalPeople === 1 ? 'pessoa' : 'pessoas'})`;
+          badge.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-100';
+          if (previousSelectVal && getPersonById(previousSelectVal)) {
+            txPersonSelect.value = previousSelectVal;
+          }
+        } else {
+          const activePerson = getPersonById(state.activeTab);
+          const theme = getPersonTheme(activePerson.color);
+          badge.textContent = `Participante: ${activePerson.name}`;
+          badge.className = `px-3.5 py-1.5 rounded-full text-xs font-medium ${theme.badgeBg} ${theme.badgeText} border ${theme.border}`;
+          txPersonSelect.value = activePerson.id;
+        }
       }
 
       function populateDropdownOptions() {
@@ -843,8 +921,9 @@
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-slate-50/80 transition group';
 
-          const personName = state.data.names[tx.person] || tx.person;
-          const pStyle = PERSON_STYLES[tx.person] || PERSON_STYLES.p1;
+          const personObj = getPersonById(tx.person);
+          const personName = personObj ? personObj.name : 'Participante';
+          const pStyle = getPersonTheme(personObj ? personObj.color : 'sky');
           const catColor = getCategoryColor(tx.category);
           const isIncome = tx.type === 'income';
 
@@ -902,8 +981,11 @@
           trendLineChartInstance.destroy();
         }
 
+        const validPersonIds = new Set(state.data.people.map((p) => p.id));
+
         // Filtra pelo participante da aba ativa e pela categoria (se selecionada)
         const baseTx = state.data.transactions.filter((tx) => {
+          if (!validPersonIds.has(tx.person)) return false;
           if (state.activeTab !== 'all' && tx.person !== state.activeTab) return false;
           if (state.filterCategory !== 'ALL' && tx.category !== state.filterCategory) return false;
           return true;
@@ -921,10 +1003,12 @@
         );
 
         if (state.activeTab === 'all') {
-          titleEl.textContent = 'Evolução Consolidada (3 Pessoas)';
+          const count = state.data.people.length;
+          titleEl.textContent = `Evolução Consolidada (${count} ${count === 1 ? 'Pessoa' : 'Pessoas'})`;
           subEl.textContent = 'Fluxo mensal de receitas e despesas em linhas suaves';
         } else {
-          const personName = state.data.names[state.activeTab];
+          const activePerson = getPersonById(state.activeTab);
+          const personName = activePerson ? activePerson.name : 'Participante';
           titleEl.textContent = `Evolução Mensal • ${personName}`;
           subEl.textContent = 'Acompanhamento suave de entradas e saídas';
         }
@@ -1107,27 +1191,127 @@
       }
 
       // =========================================================================
-      // 8. RENDERIZAÇÃO COMPLETA
+      // 8. RENDERIZAÇÃO COMPLETA E MODAIS DE PARTICIPANTES
       // =========================================================================
       function renderAll() {
-        syncNamesAcrossUI();
-        updateTabsVisualState();
+        renderDynamicTabsAndSelects();
         const filtered = getFilteredTransactions();
         renderSummaryCards(filtered);
         renderTransactionsTable(filtered);
         renderCharts(filtered);
       }
 
+      function renderColorPicker() {
+        const container = document.getElementById('color-picker-container');
+        container.innerHTML = '';
+
+        PERSON_COLOR_THEMES.forEach((theme) => {
+          const isSelected = state.selectedNewPersonColor === theme.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = theme.label;
+          btn.className = `flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl border transition ${
+            isSelected
+              ? 'border-sky-500 bg-sky-50/70 ring-2 ring-sky-200'
+              : 'border-slate-200 bg-slate-50/50 hover:bg-slate-100/70'
+          }`;
+          btn.innerHTML = `
+            <span class="w-5 h-5 rounded-full ${theme.dot} shadow-sm"></span>
+            <span class="text-[10px] font-medium text-slate-600 truncate w-full text-center">${theme.label.split(' ')[1]}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.selectedNewPersonColor = theme.id;
+            renderColorPicker();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function openAddPersonModal() {
+        const modal = document.getElementById('add-person-modal');
+        const input = document.getElementById('input-new-person-name');
+        input.value = '';
+        // Sugere automaticamente a próxima cor da paleta
+        const nextTheme = PERSON_COLOR_THEMES[state.data.people.length % PERSON_COLOR_THEMES.length];
+        state.selectedNewPersonColor = nextTheme.id;
+        renderColorPicker();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => input.focus(), 50);
+      }
+
+      function closeAddPersonModal() {
+        const modal = document.getElementById('add-person-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function renderManagePeopleModalList() {
+        const listContainer = document.getElementById('manage-people-list');
+        listContainer.innerHTML = '';
+
+        state.data.people.forEach((person) => {
+          const theme = getPersonTheme(person.color);
+          const personTxs = state.data.transactions.filter((t) => t.person === person.id);
+          const initial = person.name.charAt(0).toUpperCase() || '?';
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-3 p-3 rounded-2xl border border-slate-200/80 bg-slate-50/50';
+          row.innerHTML = `
+            <div class="w-9 h-9 rounded-xl ${theme.badgeBg} ${theme.badgeText} border ${theme.border} flex items-center justify-center text-xs font-semibold shrink-0">
+              ${escapeHTML(initial)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <input
+                type="text"
+                data-edit-person-id="${person.id}"
+                value="${escapeHTML(person.name)}"
+                maxlength="24"
+                required
+                class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-sky-200 focus:border-sky-400 text-sm text-slate-800 outline-none transition"
+              />
+              <p class="text-[11px] text-slate-400 mt-1 pl-1">
+                ${personTxs.length} ${personTxs.length === 1 ? 'lançamento vinculado' : 'lançamentos vinculados'}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-remove-person-id="${person.id}"
+              title="Excluir participante"
+              class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+              </svg>
+            </button>
+          `;
+          listContainer.appendChild(row);
+        });
+      }
+
+      function openManagePeopleModal() {
+        const namesModal = document.getElementById('names-modal');
+        renderManagePeopleModalList();
+        namesModal.classList.remove('hidden');
+        namesModal.classList.add('flex');
+      }
+
+      function closeManagePeopleModal() {
+        const namesModal = document.getElementById('names-modal');
+        namesModal.classList.add('hidden');
+        namesModal.classList.remove('flex');
+      }
+
       // =========================================================================
       // 9. EVENT LISTENERS E HANDLERS
       // =========================================================================
       function bindEvents() {
-        // Alternar Abas
-        document.querySelectorAll('.tab-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activeTab = btn.getAttribute('data-tab');
-            renderAll();
-          });
+        // Delegação de clique para alternar Abas Dinâmicas
+        document.getElementById('tabs-nav').addEventListener('click', (e) => {
+          const btn = e.target.closest('.tab-btn');
+          if (!btn) return;
+          state.activeTab = btn.getAttribute('data-tab');
+          renderAll();
         });
 
         // Filtros
@@ -1173,7 +1357,8 @@
           const date = document.getElementById('tx-date').value;
           const category = document.getElementById('tx-category').value;
 
-          if (!desc || isNaN(amount) || amount <= 0 || !date) {
+          const personObj = getPersonById(person);
+          if (!personObj || !desc || isNaN(amount) || amount <= 0 || !date) {
             showToast('Preencha todos os campos corretamente.', 'error');
             return;
           }
@@ -1196,10 +1381,10 @@
           document.getElementById('tx-amount').value = '';
 
           renderAll();
-          showToast(`Lançamento salvo para ${state.data.names[person]}.`);
+          showToast(`Lançamento salvo para ${personObj.name}.`);
         });
 
-        // Excluir Lançamento com Modal de Confirmação Detalhado
+        // Excluir Lançamento Individual com Modal de Confirmação Detalhado
         document.getElementById('transactions-tbody').addEventListener('click', async (e) => {
           const btn = e.target.closest('[data-delete-id]');
           if (!btn) return;
@@ -1208,7 +1393,8 @@
           const tx = state.data.transactions.find((t) => t.id === id);
           if (!tx) return;
 
-          const personName = state.data.names[tx.person] || tx.person;
+          const personObj = getPersonById(tx.person);
+          const personName = personObj ? personObj.name : 'Participante';
           const tipoTexto = tx.type === 'income' ? 'esta receita' : 'este gasto';
 
           const confirmed = await askConfirmation({
@@ -1232,37 +1418,106 @@
           }
         });
 
-        // Modal Editar Nomes
-        const namesModal = document.getElementById('names-modal');
-        document.getElementById('btn-edit-names').addEventListener('click', () => {
-          document.getElementById('input-name-p1').value = state.data.names.p1;
-          document.getElementById('input-name-p2').value = state.data.names.p2;
-          document.getElementById('input-name-p3').value = state.data.names.p3;
-          namesModal.classList.remove('hidden');
-          namesModal.classList.add('flex');
+        // Modal Adicionar Nova Pessoa
+        document.getElementById('btn-add-person-header').addEventListener('click', openAddPersonModal);
+        document.getElementById('close-add-person-modal').addEventListener('click', closeAddPersonModal);
+        document.getElementById('cancel-add-person-btn').addEventListener('click', closeAddPersonModal);
+
+        document.getElementById('add-person-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('input-new-person-name');
+          const name = nameInput.value.trim();
+          if (!name) return;
+
+          const newPerson = {
+            id: 'p-' + Date.now(),
+            name,
+            color: state.selectedNewPersonColor || 'sky',
+          };
+
+          state.data.people.push(newPerson);
+          state.activeTab = newPerson.id; // Muda para a aba da nova pessoa criada
+          saveStateToStorage();
+          closeAddPersonModal();
+          renderAll();
+          showToast(`${name} foi adicionado(a) à planilha!`);
         });
 
-        const closeNamesModal = () => {
-          namesModal.classList.add('hidden');
-          namesModal.classList.remove('flex');
-        };
+        // Modal Gerenciar Pessoas (Editar Nomes e Excluir Participante)
+        document.getElementById('btn-edit-names').addEventListener('click', openManagePeopleModal);
+        document.getElementById('close-names-modal').addEventListener('click', closeManagePeopleModal);
+        document.getElementById('cancel-names-btn').addEventListener('click', closeManagePeopleModal);
 
-        document.getElementById('close-names-modal').addEventListener('click', closeNamesModal);
-        document.getElementById('cancel-names-btn').addEventListener('click', closeNamesModal);
+        document.getElementById('modal-open-add-person').addEventListener('click', () => {
+          closeManagePeopleModal();
+          openAddPersonModal();
+        });
 
+        // Excluir Participante dentro do Modal de Gerenciamento
+        document.getElementById('manage-people-list').addEventListener('click', async (e) => {
+          const removeBtn = e.target.closest('[data-remove-person-id]');
+          if (!removeBtn) return;
+
+          if (state.data.people.length <= 1) {
+            showToast('É necessário manter pelo menos 1 participante na planilha.', 'error');
+            return;
+          }
+
+          const personId = removeBtn.getAttribute('data-remove-person-id');
+          const personObj = getPersonById(personId);
+          if (!personObj) return;
+
+          const linkedTxs = state.data.transactions.filter((t) => t.person === personId);
+          const totalMoved = linkedTxs.reduce((acc, t) => acc + t.amount, 0);
+
+          const confirmed = await askConfirmation({
+            title: 'Excluir Participante',
+            subtitle: 'Esta ação removerá a aba e os registros vinculados',
+            message: `Deseja realmente excluir "${personObj.name}" da planilha? Todos os lançamentos vinculados a essa pessoa também serão apagados.`,
+            details: {
+              desc: `Participante: ${personObj.name}`,
+              meta: `${linkedTxs.length} ${linkedTxs.length === 1 ? 'lançamento vinculado' : 'lançamentos vinculados'}`,
+              amount: `${formatCurrency(totalMoved)} movimentados`,
+            },
+            confirmLabel: 'Sim, excluir pessoa',
+          });
+
+          if (confirmed) {
+            state.data.people = state.data.people.filter((p) => p.id !== personId);
+            state.data.transactions = state.data.transactions.filter((t) => t.person !== personId);
+            if (state.activeTab === personId) {
+              state.activeTab = 'all';
+            }
+            saveStateToStorage();
+            updateMonthFilterOptions();
+            renderManagePeopleModalList();
+            renderAll();
+            showToast(`Participante "${personObj.name}" removido(a).`, 'info');
+          }
+        });
+
+        // Salvar Edição de Nomes
         document.getElementById('names-form').addEventListener('submit', (e) => {
           e.preventDefault();
-          const n1 = document.getElementById('input-name-p1').value.trim();
-          const n2 = document.getElementById('input-name-p2').value.trim();
-          const n3 = document.getElementById('input-name-p3').value.trim();
+          const inputs = document.querySelectorAll('[data-edit-person-id]');
+          let updatedCount = 0;
 
-          if (!n1 || !n2 || !n3) return;
+          inputs.forEach((input) => {
+            const id = input.getAttribute('data-edit-person-id');
+            const newName = input.value.trim();
+            const personObj = getPersonById(id);
+            if (personObj && newName) {
+              personObj.name = newName;
+              updatedCount++;
+            }
+          });
 
-          state.data.names = { p1: n1, p2: n2, p3: n3 };
-          saveStateToStorage();
-          closeNamesModal();
-          renderAll();
-          showToast('Nomes dos participantes atualizados.');
+          if (updatedCount > 0) {
+            saveStateToStorage();
+            closeManagePeopleModal();
+            renderAll();
+            showToast('Nomes dos participantes atualizados.');
+          }
         });
 
         // Restaurar Dados de Exemplo
@@ -1270,12 +1525,13 @@
           const confirmed = await askConfirmation({
             title: 'Restaurar Dados de Exemplo',
             subtitle: 'Os dados atuais serão substituídos',
-            message: 'Deseja restaurar os lançamentos e nomes iniciais de demonstração?',
+            message: 'Deseja restaurar os 3 participantes iniciais e lançamentos de demonstração?',
             confirmLabel: 'Sim, restaurar',
           });
 
           if (confirmed) {
             state.data = getDefaultDemoData();
+            state.activeTab = 'all';
             state.filterMonth = 'ALL';
             state.filterCategory = 'ALL';
             state.filterType = 'ALL';
@@ -1297,7 +1553,7 @@
           const a = document.createElement('a');
           const today = new Date().toISOString().slice(0, 10);
           a.href = url;
-          a.download = `fluxo-trio-backup-${today}.json`;
+          a.download = `fluxo-grupo-backup-${today}.json`;
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -1313,11 +1569,12 @@
           const reader = new FileReader();
           reader.onload = (event) => {
             try {
-              const imported = JSON.parse(event.target.result);
-              if (!imported || !imported.names || !Array.isArray(imported.transactions)) {
+              const normalized = normalizeImportedOrStoredData(JSON.parse(event.target.result));
+              if (!normalized) {
                 throw new Error('Formato de arquivo inválido.');
               }
-              state.data = imported;
+              state.data = normalized;
+              state.activeTab = 'all';
               saveStateToStorage();
               populateDropdownOptions();
               renderAll();
