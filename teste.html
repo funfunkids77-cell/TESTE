@@ -3,557 +3,1254 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cardápio Digital - Azul Marinho</title>
+  <title>Finanças em Conjunto • Controle de Gastos (3 Pessoas)</title>
+  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f0f6ff;
-      color: #0f172a;
-    }
-    .hide-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .hide-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-card {
-      animation: fadeIn 0.35s ease-out forwards;
-    }
-  </style>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- Cabeçalho Principal -->
-  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white shadow-lg">
-    <div class="max-w-6xl mx-auto px-4 py-8 md:py-12 flex flex-col md:flex-row items-center justify-between gap-6">
-      <div class="text-center md:text-left">
-        <span class="inline-block px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold uppercase tracking-wider mb-3">
-          Cardápio Digital Oficial
-        </span>
-        <h1 id="restaurantTitle" class="text-3xl md:text-5xl font-extrabold tracking-tight text-white">
-          Maré Alta Gastronomia
-        </h1>
-        <p id="restaurantSubtitle" class="text-blue-200 mt-2 text-sm md:text-base max-w-xl">
-          Pratos preparados na hora com ingredientes selecionados. Toque em qualquer prato para ampliar a foto e ver os detalhes.
-        </p>
-      </div>
+  <!-- Barra de Notificação Flutuante (Toast) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-      <div class="flex flex-wrap items-center justify-center gap-3">
-        <button onclick="openManageModal()" class="flex items-center gap-2 bg-blue-600 hover:bg-blue-500 active:scale-95 transition text-white font-semibold px-5 py-3 rounded-xl shadow-md shadow-blue-950/50 border border-blue-400/30">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+  <!-- Modal de Confirmação Customizado (Substitui confirm/alert) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-100 transform transition-all">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
           </svg>
-          Gerenciar Cardápio
+        </div>
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Confirmar Ação</h3>
+      </div>
+      <p id="modal-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Tem certeza que deseja continuar?</p>
+      <div class="flex justify-end gap-3">
+        <button id="modal-cancel" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          Cancelar
+        </button>
+        <button id="modal-confirm" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm">
+          Confirmar
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal para Editar Nomes das 3 Pessoas -->
+  <div id="names-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Personalizar Participantes</h3>
+        <button id="close-names-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Altere os nomes abaixo para identificar cada aba e os gráficos comparativos.</p>
+      <form id="names-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Pessoa 1 (Indigo)</label>
+          <input type="text" id="input-name-p1" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Pessoa 2 (Esmeralda)</label>
+          <input type="text" id="input-name-p2" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Pessoa 3 (Âmbar)</label>
+          <input type="text" id="input-name-p3" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-names-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm">Salvar Nomes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Logo e Título -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Finanças Trio</h1>
+            <p class="text-xs text-slate-500">Controle de gastos individual e consolidado</p>
+          </div>
+        </div>
+
+        <!-- Barra de Ações Rápidas -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-edit-names" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+            </svg>
+            Editar Nomes
+          </button>
+
+          <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            Exportar JSON
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+            </svg>
+            Importar JSON
+            <input type="file" id="input-import-json" accept=".json" class="hidden" />
+          </label>
+
+          <button id="btn-reset-demo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            Restaurar Exemplos
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegação por Abas (Resumo Geral + 3 Pessoas) -->
+      <nav aria-label="Abas de Participantes" class="mt-4 flex gap-2 overflow-x-auto pb-1">
+        <button data-tab="all" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+          <span>Resumo Consolidado</span>
+        </button>
+        <button data-tab="p1" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap">
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+          <span id="tab-label-p1">Ana Clara</span>
+        </button>
+        <button data-tab="p2" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="tab-label-p2">Bruno Silva</span>
+        </button>
+        <button data-tab="p3" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span id="tab-label-p3">Carla Mendes</span>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <!-- Barra de Busca e Categorias Fixa -->
-  <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-blue-100 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
-      
-      <!-- Filtros de Categoria -->
-      <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto w-full md:w-auto hide-scrollbar py-1">
-        <!-- Inserido via JS -->
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Barra de Filtros Globais -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <span id="active-view-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700">
+          Visão Geral
+        </span>
+        <span id="records-count" class="text-xs text-slate-500 font-medium">0 lançamentos exibidos</span>
       </div>
 
-      <!-- Campo de Busca -->
-      <div class="relative w-full md:w-72">
-        <input 
-          type="text" 
-          id="searchInput" 
-          placeholder="Buscar prato ou ingrediente..." 
-          oninput="renderMenu()"
-          class="w-full pl-10 pr-4 py-2 rounded-xl bg-blue-50/70 border border-blue-200 text-slate-800 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition"
-        />
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Filtro de Mês -->
+        <div class="flex items-center gap-1.5">
+          <label for="filter-month" class="text-xs font-semibold text-slate-600">Mês:</label>
+          <select id="filter-month" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+            <option value="ALL">Todos os meses</option>
+          </select>
+        </div>
+
+        <!-- Filtro de Categoria -->
+        <div class="flex items-center gap-1.5">
+          <label for="filter-category" class="text-xs font-semibold text-slate-600">Categoria:</label>
+          <select id="filter-category" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+            <option value="ALL">Todas as categorias</option>
+          </select>
+        </div>
+
+        <!-- Filtro de Tipo -->
+        <div class="flex items-center gap-1.5">
+          <label for="filter-type" class="text-xs font-semibold text-slate-600">Tipo:</label>
+          <select id="filter-type" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+            <option value="ALL">Todos</option>
+            <option value="income">Receitas</option>
+            <option value="expense">Despesas</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cards de Resumo Financeiro (Receitas, Despesas, Saldo) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- Card Receitas -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total de Receitas</p>
+          <p id="card-income" class="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</p>
+          <p id="card-income-sub" class="text-xs text-slate-400 mt-1">Entradas no período</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"></path>
+          </svg>
+        </div>
       </div>
 
-    </div>
-  </div>
-
-  <!-- Grade de Pratos -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
-    <div id="menuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      <!-- Cards gerados via JS -->
-    </div>
-
-    <!-- Estado Vazio -->
-    <div id="emptyState" class="hidden text-center py-16">
-      <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
+      <!-- Card Despesas -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total de Despesas</p>
+          <p id="card-expense" class="text-2xl font-extrabold text-rose-600 mt-1">R$ 0,00</p>
+          <p id="card-expense-sub" class="text-xs text-slate-400 mt-1">Saídas no período</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"></path>
+          </svg>
+        </div>
       </div>
-      <h3 class="text-lg font-bold text-slate-800">Nenhum prato encontrado</h3>
-      <p class="text-slate-500 text-sm mt-1">Tente limpar a busca ou selecionar outra categoria.</p>
-    </div>
+
+      <!-- Card Saldo -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saldo Atual</p>
+          <p id="card-balance" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</p>
+          <p id="card-balance-sub" class="text-xs text-slate-400 mt-1">Receitas - Despesas</p>
+        </div>
+        <div id="card-balance-icon" class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção de Gráficos Interativos -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Gráfico 1: Rosca/Pizza por Categoria -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Despesas por Categoria</h2>
+            <p class="text-xs text-slate-500">Distribuição percentual dos gastos</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">Rosca</span>
+        </div>
+        <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
+          <canvas id="categoryChart"></canvas>
+          <div id="empty-category-chart" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-xs">
+            <span>Nenhuma despesa para exibir no gráfico</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gráfico 2: Barras Comparativas -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 id="bar-chart-title" class="text-base font-bold text-slate-900">Comparativo entre Participantes</h2>
+            <p id="bar-chart-subtitle" class="text-xs text-slate-500">Receitas vs. Despesas por pessoa</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">Barras</span>
+        </div>
+        <div class="relative flex-1 min-h-[260px]">
+          <canvas id="comparisonChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Área Inferior: Formulário de Novo Lançamento + Tabela de Lançamentos -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Formulário de Novo Lançamento -->
+      <div class="lg:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h2 class="text-base font-bold text-slate-900 mb-1">Novo Lançamento</h2>
+        <p class="text-xs text-slate-500 mb-4">Adicione uma receita ou despesa rapidamente</p>
+
+        <form id="transaction-form" class="space-y-4">
+          <!-- Participante -->
+          <div>
+            <label for="tx-person" class="block text-xs font-semibold text-slate-700 mb-1">Pessoa</label>
+            <select id="tx-person" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+              <option value="p1">Ana Clara</option>
+              <option value="p2">Bruno Silva</option>
+              <option value="p3">Carla Mendes</option>
+            </select>
+          </div>
+
+          <!-- Tipo (Despesa / Receita) -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Movimentação</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="tx-type" value="expense" checked class="peer sr-only" />
+                <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
+                  − Despesa
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="tx-type" value="income" class="peer sr-only" />
+                <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
+                  + Receita
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Descrição -->
+          <div>
+            <label for="tx-desc" class="block text-xs font-semibold text-slate-700 mb-1">Descrição</label>
+            <input type="text" id="tx-desc" placeholder="Ex: Supermercado, Salário, Aluguel..." required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <!-- Valor e Data -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="tx-amount" class="block text-xs font-semibold text-slate-700 mb-1">Valor (R$)</label>
+              <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="0,00" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label for="tx-date" class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
+              <input type="date" id="tx-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+          </div>
+
+          <!-- Categoria -->
+          <div>
+            <label for="tx-category" class="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
+            <select id="tx-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+              <!-- Preenchido via JS -->
+            </select>
+          </div>
+
+          <button type="submit" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-bold shadow-sm shadow-indigo-200 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Adicionar Lançamento
+          </button>
+        </form>
+      </div>
+
+      <!-- Lista / Histórico de Lançamentos -->
+      <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Histórico de Movimentações</h2>
+            <p class="text-xs text-slate-500">Ordenado dos lançamentos mais recentes para os mais antigos</p>
+          </div>
+          <div class="relative">
+            <input type="text" id="search-input" placeholder="Buscar descrição..." class="w-full sm:w-56 pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Data</th>
+                <th class="py-3 px-4">Pessoa</th>
+                <th class="py-3 px-4">Descrição</th>
+                <th class="py-3 px-4">Categoria</th>
+                <th class="py-3 px-4 text-right">Valor</th>
+                <th class="py-3 px-4 text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="transactions-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Linhas inseridas via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Estado Vazio -->
+        <div id="empty-table-state" class="hidden py-12 px-4 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+          </div>
+          <p class="text-sm font-semibold text-slate-700">Nenhum lançamento encontrado</p>
+          <p class="text-xs text-slate-400 mt-1">Tente limpar os filtros ou adicione uma nova movimentação ao lado.</p>
+        </div>
+      </div>
+
+    </section>
   </main>
 
   <!-- Rodapé -->
-  <footer class="bg-slate-900 text-blue-200/80 py-6 border-t border-blue-900 mt-12">
-    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between text-xs gap-2">
-      <p>© <span id="year"></span> <span id="footerName" class="font-semibold text-white">Maré Alta Gastronomia</span>. Todos os direitos reservados.</p>
-      <p>Imagens meramente ilustrativas • Preços sujeitos a alteração sem aviso prévio.</p>
+  <footer class="bg-white border-t border-slate-200 mt-12 py-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>Finanças Trio • Os dados são salvos automaticamente no navegador (localStorage).</span>
+      <span>Desenvolvido com Chart.js & Tailwind CSS</span>
     </div>
   </footer>
 
-  <!-- MODAL 1: Detalhes e Foto Ampliada do Prato -->
-  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" onclick="closeDetailModal(event)">
-    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-blue-100 animate-card" onclick="event.stopPropagation()">
-      <div class="relative h-72 sm:h-80 bg-blue-950">
-        <img id="modalImg" src="" alt="" class="w-full h-full object-cover" />
-        <button onclick="closeDetailModal()" class="absolute top-4 right-4 bg-slate-900/70 hover:bg-slate-900 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-md transition">
-          ✕
-        </button>
-        <span id="modalBadge" class="absolute bottom-4 left-4 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow"></span>
-      </div>
-      <div class="p-6">
-        <div class="flex items-start justify-between gap-4">
-          <div>
-            <span id="modalCategory" class="text-xs font-bold uppercase tracking-wider text-blue-600"></span>
-            <h2 id="modalTitle" class="text-2xl font-extrabold text-slate-900 mt-0.5"></h2>
-          </div>
-          <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-xl text-right shrink-0">
-            <span class="block text-[10px] uppercase font-bold text-blue-600">Valor</span>
-            <span id="modalPrice" class="text-xl font-extrabold text-blue-900"></span>
-          </div>
-        </div>
-        <p id="modalDesc" class="text-slate-600 text-sm leading-relaxed mt-4"></p>
-        <div class="mt-5 pt-4 border-t border-slate-100">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Ingredientes Principais</h4>
-          <p id="modalIngredients" class="text-sm text-slate-700 font-medium"></p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL 2: Gerenciar Cardápio (Adicionar / Excluir Pratos e Nome do Restaurante) -->
-  <div id="manageModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4" onclick="closeManageModal(event)">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-blue-100 animate-card" onclick="event.stopPropagation()">
-      
-      <!-- Topo do Modal -->
-      <div class="bg-blue-950 text-white px-6 py-4 flex items-center justify-between">
-        <div>
-          <h2 class="text-lg font-bold">Gerenciar Cardápio</h2>
-          <p class="text-xs text-blue-300">Adicione novos pratos com foto e preço ou remova itens existentes.</p>
-        </div>
-        <button onclick="closeManageModal()" class="text-blue-200 hover:text-white text-xl font-bold">✕</button>
-      </div>
-
-      <!-- Conteúdo com Scroll -->
-      <div class="p-6 overflow-y-auto space-y-6">
-        
-        <!-- Configurar Nome do Restaurante -->
-        <div class="bg-blue-50/70 p-4 rounded-xl border border-blue-200">
-          <label class="block text-xs font-bold uppercase text-blue-900 mb-1">Nome do Restaurante</label>
-          <div class="flex gap-2">
-            <input type="text" id="inputRestName" class="flex-1 px-3 py-2 rounded-lg border border-blue-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
-            <button onclick="saveRestaurantName()" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-lg transition">
-              Salvar Nome
-            </button>
-          </div>
-        </div>
-
-        <!-- Formulário Novo Prato -->
-        <form id="addDishForm" onsubmit="addDish(event)" class="space-y-4">
-          <h3 class="text-sm font-extrabold uppercase tracking-wider text-blue-950 border-b border-blue-100 pb-2">
-            + Cadastrar Novo Prato
-          </h3>
-          
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Prato *</label>
-              <input type="text" id="dishName" required placeholder="Ex: Salmão Grelhado ao Molho Maracujá" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Preço (R$) *</label>
-              <input type="number" step="0.01" min="0" id="dishPrice" required placeholder="Ex: 54.90" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria *</label>
-              <select id="dishCategory" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none bg-white">
-                <option value="Entradas">Entradas</option>
-                <option value="Pratos Principais" selected>Pratos Principais</option>
-                <option value="Massas & Risotos">Massas & Risotos</option>
-                <option value="Sobremesas">Sobremesas</option>
-                <option value="Bebidas">Bebidas</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Selo / Destaque (opcional)</label>
-              <input type="text" id="dishBadge" placeholder="Ex: Mais Pedido, Chef Recomenda" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" />
-            </div>
-          </div>
-
-          <!-- Upload ou URL de Imagem -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Escolher Foto do Celular/PC</label>
-              <input type="file" id="dishFile" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-100 file:text-blue-800 hover:file:bg-blue-200 cursor-pointer" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Ou colar Link (URL) da Foto</label>
-              <input type="url" id="dishUrl" placeholder="https://..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição do Prato *</label>
-            <textarea id="dishDesc" rows="2" required placeholder="Breve descrição saborosa do prato..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"></textarea>
-          </div>
-
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Ingredientes</label>
-            <input type="text" id="dishIngredients" placeholder="Ex: Filé de salmão, arroz negro, legumes salteados..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none" />
-          </div>
-
-          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow transition">
-            Adicionar ao Cardápio
-          </button>
-        </form>
-
-        <!-- Lista de Pratos Atuais para Remover -->
-        <div>
-          <div class="flex items-center justify-between border-b border-blue-100 pb-2 mb-3">
-            <h3 class="text-sm font-extrabold uppercase tracking-wider text-blue-950">Pratos Cadastrados</h3>
-            <button onclick="resetDefaultMenu()" class="text-xs text-blue-600 hover:underline font-semibold">Restaurar Padrão</button>
-          </div>
-          <div id="manageList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
-            <!-- Itens gerados via JS -->
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
+  <!-- Lógica JavaScript Completa -->
   <script>
-    const DEFAULT_MENU = [
-      {
-        id: 1,
-        name: "Filé de Salmão Grelhado",
-        category: "Pratos Principais",
-        price: 68.90,
-        badge: "Mais Pedido",
-        image: "https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=900&q=80",
-        description: "Posta alta de salmão fresco grelhado na manteiga de ervas, acompanhado de purê de mandioquinha e aspargos tostados.",
-        ingredients: "Salmão fresco, mandioquinha, aspargos verdes, manteiga de ervas, limão siciliano."
-      },
-      {
-        id: 2,
-        name: "Risoto de Camarão & Limão Siciliano",
-        category: "Massas & Risotos",
-        price: 74.50,
-        badge: "Chef Recomenda",
-        image: "https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=900&q=80",
-        description: "Arroz arbóreo cremoso cozido no caldo artesanal de crustáceos, camarões rosa salteados e toque cítrico de limão siciliano.",
-        ingredients: "Arroz arbóreo, camarão rosa, queijo parmesão, vinho branco, limão siciliano, salsinha."
-      },
-      {
-        id: 3,
-        name: "Bruschetta Mediterrânea",
-        category: "Entradas",
-        price: 29.90,
-        badge: "Vegetariano",
-        image: "https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?auto=format&fit=crop&w=900&q=80",
-        description: "Fatias de pão italiano tostado no azeite extravirgem com tomates confitados, queijo brie derretido e manjericão fresco.",
-        ingredients: "Pão italiano de fermentação natural, tomate cereja, queijo brie, manjericão, azeite."
-      },
-      {
-        id: 4,
-        name: "Ancho na Brasa com Batatas Rústicas",
-        category: "Pratos Principais",
-        price: 79.00,
-        badge: "Corte Nobre",
-        image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80",
-        description: "350g de bife ancho grelhado no ponto perfeito, servido com batatas rústicas ao alecrim e molho chimichurri da casa.",
-        ingredients: "Bife ancho Angus, batata asterix, alecrim fresco, alho confitado, chimichurri."
-      },
-      {
-        id: 5,
-        name: "Petit Gâteau de Chocolate Belga",
-        category: "Sobremesas",
-        price: 26.00,
-        badge: "",
-        image: "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=900&q=80",
-        description: "Bolinho quente com casquinha crocante e interior cremoso de chocolate meio amargo, acompanhado de sorvete de creme.",
-        ingredients: "Chocolate belga 54%, manteiga, ovos, farinha de trigo, sorvete de baunilha."
-      },
-      {
-        id: 6,
-        name: "Soda Italiana de Blueberry",
-        category: "Bebidas",
-        price: 16.50,
-        badge: "Refrescante",
-        image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=900&q=80",
-        description: "Água gaseificada bem gelada combinada com xarope artesanal de mirtilo (blueberry), hortelã fresca e rodelas de limão.",
-        ingredients: "Água com gás, xarope de blueberry, gelo, hortelã, limão taiti."
-      }
-    ];
+    (function () {
+      'use strict';
 
-    let menuItems = JSON.parse(localStorage.getItem('blueRestaurantMenu')) || DEFAULT_MENU;
-    let restaurantName = localStorage.getItem('blueRestaurantName') || "Maré Alta Gastronomia";
-    let selectedCategory = "Todos";
+      // =========================================================================
+      // 1. CONSTANTES E CONFIGURAÇÕES
+      // =========================================================================
+      const STORAGE_KEY = 'financas_trio_v1';
 
-    document.getElementById('year').textContent = new Date().getFullYear();
+      const CATEGORIES = [
+        { name: 'Moradia', color: '#6366f1' },
+        { name: 'Alimentação', color: '#10b981' },
+        { name: 'Transporte', color: '#f59e0b' },
+        { name: 'Lazer', color: '#ec4899' },
+        { name: 'Saúde', color: '#ef4444' },
+        { name: 'Educação', color: '#8b5cf6' },
+        { name: 'Assinaturas', color: '#06b6d4' },
+        { name: 'Salário / Renda', color: '#14b8a6' },
+        { name: 'Outros', color: '#64748b' },
+      ];
 
-    function formatBRL(value) {
-      return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    }
-
-    function updateRestaurantHeader() {
-      document.getElementById('restaurantTitle').textContent = restaurantName;
-      document.getElementById('footerName').textContent = restaurantName;
-      document.getElementById('inputRestName').value = restaurantName;
-      document.title = `${restaurantName} - Cardápio Digital`;
-    }
-
-    function saveRestaurantName() {
-      const val = document.getElementById('inputRestName').value.trim();
-      if (val) {
-        restaurantName = val;
-        localStorage.setItem('blueRestaurantName', restaurantName);
-        updateRestaurantHeader();
-      }
-    }
-
-    function renderCategories() {
-      const categories = ["Todos", ...new Set(menuItems.map(item => item.category))];
-      const container = document.getElementById('categoryTabs');
-      container.innerHTML = categories.map(cat => {
-        const active = cat === selectedCategory;
-        return `
-          <button 
-            onclick="selectCategory('${cat}')"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${
-              active 
-                ? 'bg-blue-700 text-white shadow-md shadow-blue-700/25' 
-                : 'bg-blue-50 text-blue-900 hover:bg-blue-100'
-            }">
-            ${cat}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectCategory(cat) {
-      selectedCategory = cat;
-      renderCategories();
-      renderMenu();
-    }
-
-    function renderMenu() {
-      const query = document.getElementById('searchInput').value.toLowerCase().trim();
-      const grid = document.getElementById('menuGrid');
-      const emptyState = document.getElementById('emptyState');
-
-      const filtered = menuItems.filter(item => {
-        const matchCat = selectedCategory === "Todos" || item.category === selectedCategory;
-        const matchQuery = 
-          item.name.toLowerCase().includes(query) ||
-          item.description.toLowerCase().includes(query) ||
-          (item.ingredients && item.ingredients.toLowerCase().includes(query));
-        return matchCat && matchQuery;
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = "";
-        emptyState.classList.remove('hidden');
-        return;
-      }
-
-      emptyState.classList.add('hidden');
-      grid.innerHTML = filtered.map(item => `
-        <article 
-          onclick="openDetailModal(${item.id})"
-          class="group bg-white rounded-2xl overflow-hidden border border-blue-100 shadow-sm hover:shadow-xl hover:shadow-blue-900/10 hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col animate-card">
-          
-          <!-- Foto do Prato -->
-          <div class="relative h-56 bg-blue-950 overflow-hidden">
-            <img 
-              src="${item.image}" 
-              alt="${item.name}" 
-              onerror="this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80'"
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            />
-            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent"></div>
-            
-            ${item.badge ? `
-              <span class="absolute top-3 left-3 bg-blue-600/95 backdrop-blur-sm text-white text-[11px] font-bold px-3 py-1 rounded-full shadow">
-                ${item.badge}
-              </span>
-            ` : ''}
-
-            <!-- Preço em Destaque sobre a foto -->
-            <div class="absolute bottom-3 right-3 bg-blue-950/90 backdrop-blur-md border border-blue-400/30 text-white px-3.5 py-1.5 rounded-xl shadow-lg">
-              <span class="text-base font-extrabold tracking-tight text-sky-300">${formatBRL(item.price)}</span>
-            </div>
-          </div>
-
-          <!-- Informações -->
-          <div class="p-5 flex-1 flex flex-col justify-between">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">${item.category}</span>
-              <h3 class="text-lg font-extrabold text-slate-900 mt-1 group-hover:text-blue-700 transition-colors">
-                ${item.name}
-              </h3>
-              <p class="text-slate-600 text-sm mt-2 line-clamp-2 leading-relaxed">
-                ${item.description}
-              </p>
-            </div>
-
-            <div class="mt-4 pt-3 border-t border-blue-50 flex items-center justify-between text-xs font-bold text-blue-700">
-              <span>Ver foto ampliada & detalhes</span>
-              <span class="group-hover:translate-x-1 transition-transform">→</span>
-            </div>
-          </div>
-        </article>
-      `).join('');
-    }
-
-    // Modal de Detalhes
-    function openDetailModal(id) {
-      const item = menuItems.find(d => d.id === id);
-      if (!item) return;
-
-      document.getElementById('modalImg').src = item.image;
-      document.getElementById('modalCategory').textContent = item.category;
-      document.getElementById('modalTitle').textContent = item.name;
-      document.getElementById('modalPrice').textContent = formatBRL(item.price);
-      document.getElementById('modalDesc').textContent = item.description;
-      document.getElementById('modalIngredients').textContent = item.ingredients || "Consulte o garçom sobre alergênicos.";
-
-      const badgeEl = document.getElementById('modalBadge');
-      if (item.badge) {
-        badgeEl.textContent = item.badge;
-        badgeEl.classList.remove('hidden');
-      } else {
-        badgeEl.classList.add('hidden');
-      }
-
-      const modal = document.getElementById('detailModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeDetailModal(e) {
-      if (!e || e.target.id === 'detailModal') {
-        const modal = document.getElementById('detailModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    // Modal de Gerenciamento
-    function openManageModal() {
-      renderManageList();
-      const modal = document.getElementById('manageModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeManageModal(e) {
-      if (!e || e.target.id === 'manageModal') {
-        const modal = document.getElementById('manageModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function renderManageList() {
-      const list = document.getElementById('manageList');
-      list.innerHTML = menuItems.map(item => `
-        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 p-2.5 rounded-xl gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <img src="${item.image}" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-blue-100" />
-            <div class="truncate">
-              <p class="text-sm font-bold text-slate-800 truncate">${item.name}</p>
-              <p class="text-xs text-blue-700 font-semibold">${item.category} • ${formatBRL(item.price)}</p>
-            </div>
-          </div>
-          <button onclick="deleteDish(${item.id})" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 font-bold px-3 py-1.5 rounded-lg shrink-0 transition">
-            Excluir
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function addDish(e) {
-      e.preventDefault();
-      const name = document.getElementById('dishName').value.trim();
-      const price = parseFloat(document.getElementById('dishPrice').value);
-      const category = document.getElementById('dishCategory').value;
-      const badge = document.getElementById('dishBadge').value.trim();
-      const desc = document.getElementById('dishDesc').value.trim();
-      const ingredients = document.getElementById('dishIngredients').value.trim();
-      const urlInput = document.getElementById('dishUrl').value.trim();
-      const fileInput = document.getElementById('dishFile').files[0];
-
-      const saveNewDish = (imageSrc) => {
-        const newDish = {
-          id: Date.now(),
-          name,
-          price,
-          category,
-          badge,
-          image: imageSrc || "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=900&q=80",
-          description: desc,
-          ingredients
-        };
-        menuItems.unshift(newDish);
-        localStorage.setItem('blueRestaurantMenu', JSON.stringify(menuItems));
-        document.getElementById('addDishForm').reset();
-        renderCategories();
-        renderMenu();
-        renderManageList();
+      const PERSON_STYLES = {
+        p1: { badgeBg: 'bg-indigo-50', badgeText: 'text-indigo-700', dot: 'bg-indigo-500', hex: '#6366f1' },
+        p2: { badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-700', dot: 'bg-emerald-500', hex: '#10b981' },
+        p3: { badgeBg: 'bg-amber-50', badgeText: 'text-amber-700', dot: 'bg-amber-500', hex: '#f59e0b' },
       };
 
-      if (fileInput) {
-        const reader = new FileReader();
-        reader.onload = (event) => saveNewDish(event.target.result);
-        reader.readAsDataURL(fileInput);
-      } else {
-        saveNewDish(urlInput);
+      // =========================================================================
+      // 2. DADOS DE EXEMPLO PRÉ-CARREGADOS
+      // =========================================================================
+      function getDefaultDemoData() {
+        // Gera datas relativas aos últimos 2 meses para os filtros funcionarem bem sempre
+        const now = new Date();
+        const y = now.getFullYear();
+        const mCurrent = String(now.getMonth() + 1).padStart(2, '0');
+        const prevDate = new Date(y, now.getMonth() - 1, 1);
+        const yPrev = prevDate.getFullYear();
+        const mPrev = String(prevDate.getMonth() + 1).padStart(2, '0');
+
+        return {
+          names: {
+            p1: 'Ana Clara',
+            p2: 'Bruno Silva',
+            p3: 'Carla Mendes',
+          },
+          transactions: [
+            // Pessoa 1: Ana Clara
+            { id: 'tx-101', person: 'p1', type: 'income', desc: 'Salário Mensal', category: 'Salário / Renda', amount: 5200.00, date: `${y}-${mCurrent}-05` },
+            { id: 'tx-102', person: 'p1', type: 'expense', desc: 'Aluguel Apartamento', category: 'Moradia', amount: 1650.00, date: `${y}-${mCurrent}-08` },
+            { id: 'tx-103', person: 'p1', type: 'expense', desc: 'Supermercado Semanal', category: 'Alimentação', amount: 485.90, date: `${y}-${mCurrent}-11` },
+            { id: 'tx-104', person: 'p1', type: 'expense', desc: 'Pós-Graduação Online', category: 'Educação', amount: 390.00, date: `${y}-${mCurrent}-14` },
+            { id: 'tx-105', person: 'p1', type: 'expense', desc: 'Streaming & Nuvem', category: 'Assinaturas', amount: 64.90, date: `${y}-${mCurrent}-16` },
+            { id: 'tx-106', person: 'p1', type: 'income', desc: 'Salário Mês Anterior', category: 'Salário / Renda', amount: 5200.00, date: `${yPrev}-${mPrev}-05` },
+            { id: 'tx-107', person: 'p1', type: 'expense', desc: 'Aluguel Mês Anterior', category: 'Moradia', amount: 1650.00, date: `${yPrev}-${mPrev}-08` },
+
+            // Pessoa 2: Bruno Silva
+            { id: 'tx-201', person: 'p2', type: 'income', desc: 'Salário CLT', category: 'Salário / Renda', amount: 4600.00, date: `${y}-${mCurrent}-05` },
+            { id: 'tx-202', person: 'p2', type: 'income', desc: 'Projeto Freelance UI', category: 'Salário / Renda', amount: 1150.00, date: `${y}-${mCurrent}-15` },
+            { id: 'tx-203', person: 'p2', type: 'expense', desc: 'Combustível e Estacionamento', category: 'Transporte', amount: 540.00, date: `${y}-${mCurrent}-09` },
+            { id: 'tx-204', person: 'p2', type: 'expense', desc: 'Restaurante Fim de Semana', category: 'Lazer', amount: 260.50, date: `${y}-${mCurrent}-12` },
+            { id: 'tx-205', person: 'p2', type: 'expense', desc: 'Conta de Luz e Internet', category: 'Moradia', amount: 320.00, date: `${y}-${mCurrent}-10` },
+            { id: 'tx-206', person: 'p2', type: 'expense', desc: 'Academia & Suplementos', category: 'Saúde', amount: 210.00, date: `${y}-${mCurrent}-07` },
+            { id: 'tx-207', person: 'p2', type: 'income', desc: 'Salário Mês Anterior', category: 'Salário / Renda', amount: 4600.00, date: `${yPrev}-${mPrev}-05` },
+
+            // Pessoa 3: Carla Mendes
+            { id: 'tx-301', person: 'p3', type: 'income', desc: 'Honorários Consultoria', category: 'Salário / Renda', amount: 6100.00, date: `${y}-${mCurrent}-03` },
+            { id: 'tx-302', person: 'p3', type: 'expense', desc: 'Condomínio e IPTU', category: 'Moradia', amount: 890.00, date: `${y}-${mCurrent}-10` },
+            { id: 'tx-303', person: 'p3', type: 'expense', desc: 'Feira Orgânica & Açougue', category: 'Alimentação', amount: 620.00, date: `${y}-${mCurrent}-13` },
+            { id: 'tx-304', person: 'p3', type: 'expense', desc: 'Plano de Saúde', category: 'Saúde', amount: 580.00, date: `${y}-${mCurrent}-06` },
+            { id: 'tx-305', person: 'p3', type: 'expense', desc: 'Cinema e Teatro', category: 'Lazer', amount: 185.00, date: `${y}-${mCurrent}-18` },
+            { id: 'tx-306', person: 'p3', type: 'expense', desc: 'Aplicativos de Mobilidade', category: 'Transporte', amount: 230.00, date: `${y}-${mCurrent}-17` },
+            { id: 'tx-307', person: 'p3', type: 'income', desc: 'Honorários Mês Anterior', category: 'Salário / Renda', amount: 5800.00, date: `${yPrev}-${mPrev}-03` },
+          ],
+        };
       }
-    }
 
-    function deleteDish(id) {
-      menuItems = menuItems.filter(item => item.id !== id);
-      localStorage.setItem('blueRestaurantMenu', JSON.stringify(menuItems));
-      renderCategories();
-      renderMenu();
-      renderManageList();
-    }
+      // =========================================================================
+      // 3. ESTADO DA APLICAÇÃO
+      // =========================================================================
+      let state = {
+        activeTab: 'all', // 'all' | 'p1' | 'p2' | 'p3'
+        filterMonth: 'ALL',
+        filterCategory: 'ALL',
+        filterType: 'ALL',
+        searchQuery: '',
+        data: loadStateFromStorage(),
+      };
 
-    function resetDefaultMenu() {
-      menuItems = [...DEFAULT_MENU];
-      localStorage.setItem('blueRestaurantMenu', JSON.stringify(menuItems));
-      selectedCategory = "Todos";
-      renderCategories();
-      renderMenu();
-      renderManageList();
-    }
+      let categoryChartInstance = null;
+      let comparisonChartInstance = null;
 
-    // Inicialização
-    updateRestaurantHeader();
-    renderCategories();
-    renderMenu();
+      function loadStateFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.names && Array.isArray(parsed.transactions)) {
+              return parsed;
+            }
+          }
+        } catch (err) {
+          console.error('Erro ao ler localStorage:', err);
+        }
+        return getDefaultDemoData();
+      }
+
+      function saveStateToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+        } catch (err) {
+          console.error('Erro ao salvar no localStorage:', err);
+          showToast('Não foi possível salvar localmente.', 'error');
+        }
+      }
+
+      // =========================================================================
+      // 4. UTILITÁRIOS DE FORMATAÇÃO E UI
+      // =========================================================================
+      const currencyFormatter = new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+      });
+
+      function formatCurrency(val) {
+        return currencyFormatter.format(val || 0);
+      }
+
+      function formatDateBR(isoDate) {
+        if (!isoDate) return '-';
+        const [y, m, d] = isoDate.split('-');
+        return `${d}/${m}/${y}`;
+      }
+
+      function formatMonthLabel(yyyyMm) {
+        const [y, m] = yyyyMm.split('-');
+        const months = [
+          'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+          'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
+        ];
+        return `${months[parseInt(m, 10) - 1]}/${y}`;
+      }
+
+      function getCategoryColor(catName) {
+        const found = CATEGORIES.find((c) => c.name === catName);
+        return found ? found.color : '#64748b';
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const bgClass =
+          type === 'error'
+            ? 'bg-rose-600 text-white'
+            : type === 'info'
+            ? 'bg-slate-800 text-white'
+            : 'bg-emerald-600 text-white';
+
+        toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // Modal de Confirmação Promisificado
+      function askConfirmation(title, message) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('confirm-modal');
+          document.getElementById('modal-title').textContent = title;
+          document.getElementById('modal-message').textContent = message;
+
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+
+          const btnCancel = document.getElementById('modal-cancel');
+          const btnConfirm = document.getElementById('modal-confirm');
+
+          const cleanup = (result) => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            btnCancel.removeEventListener('click', onCancel);
+            btnConfirm.removeEventListener('click', onConfirm);
+            resolve(result);
+          };
+
+          const onCancel = () => cleanup(false);
+          const onConfirm = () => cleanup(true);
+
+          btnCancel.addEventListener('click', onCancel);
+          btnConfirm.addEventListener('click', onConfirm);
+        });
+      }
+
+      // =========================================================================
+      // 5. FILTRAGEM E CÁLCULOS
+      // =========================================================================
+      function getFilteredTransactions() {
+        return state.data.transactions
+          .filter((tx) => {
+            if (state.activeTab !== 'all' && tx.person !== state.activeTab) return false;
+            if (state.filterMonth !== 'ALL' && !tx.date.startsWith(state.filterMonth)) return false;
+            if (state.filterCategory !== 'ALL' && tx.category !== state.filterCategory) return false;
+            if (state.filterType !== 'ALL' && tx.type !== state.filterType) return false;
+            if (state.searchQuery.trim() !== '') {
+              const q = state.searchQuery.toLowerCase();
+              const matchDesc = tx.desc.toLowerCase().includes(q);
+              const matchCat = tx.category.toLowerCase().includes(q);
+              if (!matchDesc && !matchCat) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => b.date.localeCompare(a.date));
+      }
+
+      // =========================================================================
+      // 6. ATUALIZAÇÃO DA INTERFACE (DOM)
+      // =========================================================================
+      function syncNamesAcrossUI() {
+        const { p1, p2, p3 } = state.data.names;
+        document.getElementById('tab-label-p1').textContent = p1;
+        document.getElementById('tab-label-p2').textContent = p2;
+        document.getElementById('tab-label-p3').textContent = p3;
+
+        const txPersonSelect = document.getElementById('tx-person');
+        txPersonSelect.options[0].text = p1;
+        txPersonSelect.options[1].text = p2;
+        txPersonSelect.options[2].text = p3;
+      }
+
+      function populateDropdownOptions() {
+        // Categorias no formulário e filtro
+        const txCatSelect = document.getElementById('tx-category');
+        const filterCatSelect = document.getElementById('filter-category');
+
+        txCatSelect.innerHTML = '';
+        filterCatSelect.innerHTML = '<option value="ALL">Todas as categorias</option>';
+
+        CATEGORIES.forEach((cat) => {
+          const opt1 = document.createElement('option');
+          opt1.value = cat.name;
+          opt1.textContent = cat.name;
+          txCatSelect.appendChild(opt1);
+
+          const opt2 = document.createElement('option');
+          opt2.value = cat.name;
+          opt2.textContent = cat.name;
+          filterCatSelect.appendChild(opt2);
+        });
+
+        updateMonthFilterOptions();
+      }
+
+      function updateMonthFilterOptions() {
+        const filterMonthSelect = document.getElementById('filter-month');
+        const previousVal = state.filterMonth;
+
+        const monthsSet = new Set();
+        state.data.transactions.forEach((tx) => {
+          if (tx.date && tx.date.length >= 7) {
+            monthsSet.add(tx.date.slice(0, 7));
+          }
+        });
+
+        const sortedMonths = Array.from(monthsSet).sort().reverse();
+        filterMonthSelect.innerHTML = '<option value="ALL">Todos os meses</option>';
+
+        sortedMonths.forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = formatMonthLabel(m);
+          filterMonthSelect.appendChild(opt);
+        });
+
+        if (sortedMonths.includes(previousVal)) {
+          filterMonthSelect.value = previousVal;
+        } else {
+          state.filterMonth = 'ALL';
+          filterMonthSelect.value = 'ALL';
+        }
+      }
+
+      function updateTabsVisualState() {
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const tabId = btn.getAttribute('data-tab');
+          const isActive = tabId === state.activeTab;
+          if (isActive) {
+            btn.className =
+              'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-sm shadow-indigo-200 transition whitespace-nowrap';
+          } else {
+            btn.className =
+              'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap';
+          }
+        });
+
+        // Badge da visão ativa
+        const badge = document.getElementById('active-view-badge');
+        if (state.activeTab === 'all') {
+          badge.textContent = 'Resumo Consolidado (Todos)';
+          badge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-white';
+        } else {
+          const personName = state.data.names[state.activeTab];
+          badge.textContent = `Aba Individual: ${personName}`;
+          const st = PERSON_STYLES[state.activeTab];
+          badge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${st.badgeBg} ${st.badgeText}`;
+          // Sincroniza select do formulário para facilitar inserção na aba ativa
+          document.getElementById('tx-person').value = state.activeTab;
+        }
+      }
+
+      function renderSummaryCards(filteredTx) {
+        let income = 0;
+        let expense = 0;
+
+        filteredTx.forEach((tx) => {
+          if (tx.type === 'income') income += tx.amount;
+          else expense += tx.amount;
+        });
+
+        const balance = income - expense;
+
+        document.getElementById('card-income').textContent = formatCurrency(income);
+        document.getElementById('card-expense').textContent = formatCurrency(expense);
+
+        const balanceEl = document.getElementById('card-balance');
+        balanceEl.textContent = formatCurrency(balance);
+        if (balance > 0) {
+          balanceEl.className = 'text-2xl font-extrabold text-emerald-600 mt-1';
+        } else if (balance < 0) {
+          balanceEl.className = 'text-2xl font-extrabold text-rose-600 mt-1';
+        } else {
+          balanceEl.className = 'text-2xl font-extrabold text-slate-900 mt-1';
+        }
+
+        document.getElementById('records-count').textContent = `${filteredTx.length} ${
+          filteredTx.length === 1 ? 'lançamento exibido' : 'lançamentos exibidos'
+        }`;
+      }
+
+      function renderTransactionsTable(filteredTx) {
+        const tbody = document.getElementById('transactions-tbody');
+        const emptyState = document.getElementById('empty-table-state');
+        tbody.innerHTML = '';
+
+        if (filteredTx.length === 0) {
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        filteredTx.forEach((tx) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50/90 transition group';
+
+          const personName = state.data.names[tx.person] || tx.person;
+          const pStyle = PERSON_STYLES[tx.person] || PERSON_STYLES.p1;
+          const catColor = getCategoryColor(tx.category);
+          const isIncome = tx.type === 'income';
+
+          tr.innerHTML = `
+            <td class="py-3.5 px-4 text-xs font-medium text-slate-500 whitespace-nowrap">${formatDateBR(tx.date)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${pStyle.badgeBg} ${pStyle.badgeText}">
+                <span class="w-1.5 h-1.5 rounded-full ${pStyle.dot}"></span>
+                ${escapeHTML(personName)}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 font-medium text-slate-800">${escapeHTML(tx.desc)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background-color: ${catColor}"></span>
+                ${escapeHTML(tx.category)}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-rose-600'}">
+              ${isIncome ? '+' : '−'} ${formatCurrency(tx.amount)}
+            </td>
+            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+              <button data-delete-id="${tx.id}" title="Remover lançamento" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function escapeHTML(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      // =========================================================================
+      // 7. GRÁFICOS INTERATIVOS (CHART.JS)
+      // =========================================================================
+      function renderCharts(filteredTx) {
+        renderCategoryDoughnutChart(filteredTx);
+        renderComparisonBarChart();
+      }
+
+      function renderCategoryDoughnutChart(filteredTx) {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        const emptyOverlay = document.getElementById('empty-category-chart');
+
+        const expenseMap = {};
+        filteredTx
+          .filter((tx) => tx.type === 'expense')
+          .forEach((tx) => {
+            expenseMap[tx.category] = (expenseMap[tx.category] || 0) + tx.amount;
+          });
+
+        const labels = Object.keys(expenseMap);
+        const values = Object.values(expenseMap);
+        const colors = labels.map((l) => getCategoryColor(l));
+
+        if (categoryChartInstance) {
+          categoryChartInstance.destroy();
+        }
+
+        if (labels.length === 0) {
+          emptyOverlay.classList.remove('hidden');
+          return;
+        }
+        emptyOverlay.classList.add('hidden');
+
+        categoryChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [
+              {
+                data: values,
+                backgroundColor: colors,
+                borderWidth: 2,
+                borderColor: '#ffffff',
+                hoverOffset: 6,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: {
+                position: 'right',
+                labels: {
+                  usePointStyle: true,
+                  pointStyle: 'circle',
+                  padding: 14,
+                  font: { family: 'Inter', size: 11, weight: '600' },
+                  color: '#475569',
+                },
+              },
+              tooltip: {
+                callbacks: {
+                  label: function (context) {
+                    const val = context.parsed;
+                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                    const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                    return ` ${context.label}: ${formatCurrency(val)} (${pct}%)`;
+                  },
+                },
+              },
+            },
+          },
+        });
+      }
+
+      function renderComparisonBarChart() {
+        const ctx = document.getElementById('comparisonChart').getContext('2d');
+        const titleEl = document.getElementById('bar-chart-title');
+        const subEl = document.getElementById('bar-chart-subtitle');
+
+        if (comparisonChartInstance) {
+          comparisonChartInstance.destroy();
+        }
+
+        // Respeita o filtro de mês e categoria mesmo na visão comparativa
+        const baseTx = state.data.transactions.filter((tx) => {
+          if (state.filterMonth !== 'ALL' && !tx.date.startsWith(state.filterMonth)) return false;
+          if (state.filterCategory !== 'ALL' && tx.category !== state.filterCategory) return false;
+          return true;
+        });
+
+        if (state.activeTab === 'all') {
+          // Comparativo entre as 3 pessoas
+          titleEl.textContent = 'Comparativo entre Participantes';
+          subEl.textContent = 'Receitas vs. Despesas de cada pessoa no filtro atual';
+
+          const keys = ['p1', 'p2', 'p3'];
+          const labels = keys.map((k) => state.data.names[k]);
+
+          const incomes = keys.map((k) =>
+            baseTx.filter((t) => t.person === k && t.type === 'income').reduce((s, t) => s + t.amount, 0)
+          );
+          const expenses = keys.map((k) =>
+            baseTx.filter((t) => t.person === k && t.type === 'expense').reduce((s, t) => s + t.amount, 0)
+          );
+
+          comparisonChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: 'Receitas',
+                  data: incomes,
+                  backgroundColor: '#10b981',
+                  borderRadius: 8,
+                  maxBarThickness: 42,
+                },
+                {
+                  label: 'Despesas',
+                  data: expenses,
+                  backgroundColor: '#f43f5e',
+                  borderRadius: 8,
+                  maxBarThickness: 42,
+                },
+              ],
+            },
+            options: getBarChartOptions(),
+          });
+        } else {
+          // Evolução mensal da pessoa selecionada
+          const personName = state.data.names[state.activeTab];
+          titleEl.textContent = `Evolução Mensal • ${personName}`;
+          subEl.textContent = 'Comparativo de Receitas e Despesas ao longo dos meses';
+
+          const personTx = state.data.transactions.filter((t) => t.person === state.activeTab);
+          const monthsSet = new Set(personTx.map((t) => t.date.slice(0, 7)));
+          const sortedMonths = Array.from(monthsSet).sort();
+
+          const labels = sortedMonths.map(formatMonthLabel);
+          const incomes = sortedMonths.map((m) =>
+            personTx.filter((t) => t.date.startsWith(m) && t.type === 'income').reduce((s, t) => s + t.amount, 0)
+          );
+          const expenses = sortedMonths.map((m) =>
+            personTx.filter((t) => t.date.startsWith(m) && t.type === 'expense').reduce((s, t) => s + t.amount, 0)
+          );
+
+          comparisonChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: 'Receitas',
+                  data: incomes,
+                  backgroundColor: '#10b981',
+                  borderRadius: 8,
+                  maxBarThickness: 42,
+                },
+                {
+                  label: 'Despesas',
+                  data: expenses,
+                  backgroundColor: '#f43f5e',
+                  borderRadius: 8,
+                  maxBarThickness: 42,
+                },
+              ],
+            },
+            options: getBarChartOptions(),
+          });
+        }
+      }
+
+      function getBarChartOptions() {
+        return {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              align: 'end',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'circle',
+                font: { family: 'Inter', size: 11, weight: '600' },
+                color: '#475569',
+              },
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  return ` ${context.dataset.label}: ${formatCurrency(context.parsed.y)}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: 'Inter', size: 12, weight: '600' }, color: '#334155' },
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { family: 'Inter', size: 11 },
+                color: '#64748b',
+                callback: (val) => 'R$ ' + val.toLocaleString('pt-BR'),
+              },
+            },
+          },
+        };
+      }
+
+      // =========================================================================
+      // 8. RENDERIZAÇÃO COMPLETA
+      // =========================================================================
+      function renderAll() {
+        syncNamesAcrossUI();
+        updateTabsVisualState();
+        const filtered = getFilteredTransactions();
+        renderSummaryCards(filtered);
+        renderTransactionsTable(filtered);
+        renderCharts(filtered);
+      }
+
+      // =========================================================================
+      // 9. EVENT LISTENERS E HANDLERS
+      // =========================================================================
+      function bindEvents() {
+        // Alternar Abas
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.getAttribute('data-tab');
+            renderAll();
+          });
+        });
+
+        // Filtros
+        document.getElementById('filter-month').addEventListener('change', (e) => {
+          state.filterMonth = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById('filter-category').addEventListener('change', (e) => {
+          state.filterCategory = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById('filter-type').addEventListener('change', (e) => {
+          state.filterType = e.target.value;
+          renderAll();
+        });
+
+        document.getElementById('search-input').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          renderAll();
+        });
+
+        // Sugestão inteligente de categoria ao trocar Receita/Despesa
+        document.querySelectorAll('input[name="tx-type"]').forEach((radio) => {
+          radio.addEventListener('change', (e) => {
+            const catSelect = document.getElementById('tx-category');
+            if (e.target.value === 'income') {
+              catSelect.value = 'Salário / Renda';
+            } else if (catSelect.value === 'Salário / Renda') {
+              catSelect.value = 'Alimentação';
+            }
+          });
+        });
+
+        // Adicionar Novo Lançamento
+        document.getElementById('transaction-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const person = document.getElementById('tx-person').value;
+          const type = document.querySelector('input[name="tx-type"]:checked').value;
+          const desc = document.getElementById('tx-desc').value.trim();
+          const amount = parseFloat(document.getElementById('tx-amount').value);
+          const date = document.getElementById('tx-date').value;
+          const category = document.getElementById('tx-category').value;
+
+          if (!desc || isNaN(amount) || amount <= 0 || !date) {
+            showToast('Preencha todos os campos corretamente.', 'error');
+            return;
+          }
+
+          const newTx = {
+            id: 'tx-' + Date.now(),
+            person,
+            type,
+            desc,
+            category,
+            amount,
+            date,
+          };
+
+          state.data.transactions.unshift(newTx);
+          saveStateToStorage();
+          updateMonthFilterOptions();
+
+          // Limpa campos de texto/valor
+          document.getElementById('tx-desc').value = '';
+          document.getElementById('tx-amount').value = '';
+
+          renderAll();
+          showToast(`Lançamento adicionado para ${state.data.names[person]}!`);
+        });
+
+        // Remover Lançamento (Delegação de Eventos na Tabela)
+        document.getElementById('transactions-tbody').addEventListener('click', async (e) => {
+          const btn = e.target.closest('[data-delete-id]');
+          if (!btn) return;
+
+          const id = btn.getAttribute('data-delete-id');
+          const tx = state.data.transactions.find((t) => t.id === id);
+          if (!tx) return;
+
+          const confirmed = await askConfirmation(
+            'Excluir Lançamento',
+            `Deseja remover "${tx.desc}" (${formatCurrency(tx.amount)})?`
+          );
+
+          if (confirmed) {
+            state.data.transactions = state.data.transactions.filter((t) => t.id !== id);
+            saveStateToStorage();
+            updateMonthFilterOptions();
+            renderAll();
+            showToast('Lançamento removido.', 'info');
+          }
+        });
+
+        // Modal Editar Nomes
+        const namesModal = document.getElementById('names-modal');
+        document.getElementById('btn-edit-names').addEventListener('click', () => {
+          document.getElementById('input-name-p1').value = state.data.names.p1;
+          document.getElementById('input-name-p2').value = state.data.names.p2;
+          document.getElementById('input-name-p3').value = state.data.names.p3;
+          namesModal.classList.remove('hidden');
+          namesModal.classList.add('flex');
+        });
+
+        const closeNamesModal = () => {
+          namesModal.classList.add('hidden');
+          namesModal.classList.remove('flex');
+        };
+
+        document.getElementById('close-names-modal').addEventListener('click', closeNamesModal);
+        document.getElementById('cancel-names-btn').addEventListener('click', closeNamesModal);
+
+        document.getElementById('names-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const n1 = document.getElementById('input-name-p1').value.trim();
+          const n2 = document.getElementById('input-name-p2').value.trim();
+          const n3 = document.getElementById('input-name-p3').value.trim();
+
+          if (!n1 || !n2 || !n3) return;
+
+          state.data.names = { p1: n1, p2: n2, p3: n3 };
+          saveStateToStorage();
+          closeNamesModal();
+          renderAll();
+          showToast('Nomes atualizados com sucesso!');
+        });
+
+        // Restaurar Dados de Exemplo
+        document.getElementById('btn-reset-demo').addEventListener('click', async () => {
+          const confirmed = await askConfirmation(
+            'Restaurar Dados de Exemplo',
+            'Isso substituirá todos os lançamentos e nomes atuais pelos dados de demonstração originais. Continuar?'
+          );
+          if (confirmed) {
+            state.data = getDefaultDemoData();
+            state.filterMonth = 'ALL';
+            state.filterCategory = 'ALL';
+            state.filterType = 'ALL';
+            state.searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('filter-type').value = 'ALL';
+            saveStateToStorage();
+            populateDropdownOptions();
+            renderAll();
+            showToast('Dados de exemplo restaurados!');
+          }
+        });
+
+        // Exportar JSON
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const dataStr = JSON.stringify(state.data, null, 2);
+          const blob = new Blob([dataStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const today = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `financas-trio-backup-${today}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Backup JSON exportado!');
+        });
+
+        // Importar JSON
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            try {
+              const imported = JSON.parse(event.target.result);
+              if (!imported || !imported.names || !Array.isArray(imported.transactions)) {
+                throw new Error('Formato de arquivo inválido.');
+              }
+              state.data = imported;
+              saveStateToStorage();
+              populateDropdownOptions();
+              renderAll();
+              showToast('Dados importados com sucesso!');
+            } catch (err) {
+              showToast('Erro ao importar JSON: arquivo inválido.', 'error');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      // =========================================================================
+      // 10. INICIALIZAÇÃO
+      // =========================================================================
+      function init() {
+        // Define data atual como padrão no formulário
+        document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+        populateDropdownOptions();
+        bindEvents();
+        renderAll();
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
   </script>
 </body>
 </html>
