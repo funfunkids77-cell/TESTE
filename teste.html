@@ -1,1256 +1,426 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Finanças em Conjunto • Controle de Gastos (3 Pessoas)</title>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js via CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Financeiro Familiar</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+  --bg:#f3f5fa;
+  --card:#ffffff;
+  --text:#20283b;
+  --muted:#8490a5;
+  --primary:#6558e8;
+  --green:#16a879;
+  --red:#ed6270;
+  --border:#e9edf4;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+header{
+  background:#fff;
+  padding:22px 5%;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+header h2{margin:0;color:var(--primary)}
+.container{max-width:1200px;margin:28px auto;padding:0 18px}
+.tabs{
+  display:flex;gap:10px;flex-wrap:wrap;
+  margin-bottom:24px;
+}
+.tabs button{
+  border:0;padding:13px 20px;border-radius:10px;
+  background:white;color:var(--text);
+  cursor:pointer;font-weight:bold;
+}
+.tabs button.active{background:var(--primary);color:white}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:16px;margin-bottom:22px;
+}
+.card{
+  background:var(--card);padding:22px;
+  border-radius:15px;border:1px solid var(--border);
+}
+.card small{color:var(--muted)}
+.card h2{margin:12px 0 0;font-size:25px}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.section{
+  background:white;border-radius:15px;
+  padding:22px;margin-bottom:22px;
+  border:1px solid var(--border);
+}
+.section h3{margin-top:0}
+.charts{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:20px;
+}
+.chart-box{height:280px;position:relative}
+form{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:12px;
+}
+input,select{
+  width:100%;padding:13px;border:1px solid var(--border);
+  border-radius:9px;font-size:14px;background:white;
+}
+button.primary{
+  background:var(--primary);color:white;border:0;
+  border-radius:9px;padding:13px;cursor:pointer;font-weight:bold;
+}
+table{width:100%;border-collapse:collapse;min-width:570px}
+th,td{text-align:left;padding:14px 10px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-size:12px}
+.table-wrap{overflow-x:auto}
+.delete{
+  color:var(--red);background:#fff0f1;
+  border:0;border-radius:7px;padding:8px 10px;cursor:pointer;
+}
+.badge{padding:6px 9px;border-radius:20px;font-size:12px}
+.income{background:#e3f8ef;color:#138b62}
+.expense{background:#ffedef;color:#d94b5c}
+.person-title{margin-bottom:20px}
+footer{text-align:center;color:var(--muted);padding:25px}
+@media(max-width:600px){
+ header{padding:18px}
+ .container{margin-top:18px}
+ .section{padding:15px}
+}
+</style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- Barra de Notificação Flutuante (Toast) -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+<body>
 
-  <!-- Modal de Confirmação Customizado (Substitui confirm/alert) -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-100 transform transition-all">
-      <div class="flex items-center gap-3 mb-3">
-        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-          </svg>
-        </div>
-        <h3 id="modal-title" class="text-lg font-bold text-slate-900">Confirmar Ação</h3>
+<header>
+  <h2>💰 Meu Controle Financeiro</h2>
+  <span>📊 Painel financeiro</span>
+</header>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="active" onclick="changeTab('geral',this)">📊 Visão Geral</button>
+    <button onclick="changeTab('Pessoa 1',this)">👤 Pessoa 1</button>
+    <button onclick="changeTab('Pessoa 2',this)">👤 Pessoa 2</button>
+    <button onclick="changeTab('Pessoa 3',this)">👤 Pessoa 3</button>
+  </div>
+
+  <h2 class="person-title" id="pageTitle">Visão Geral</h2>
+
+  <div class="cards">
+    <div class="card">
+      <small>💵 Receitas</small>
+      <h2 class="green" id="receitas">R$ 0,00</h2>
+    </div>
+    <div class="card">
+      <small>💸 Despesas</small>
+      <h2 class="red" id="despesas">R$ 0,00</h2>
+    </div>
+    <div class="card">
+      <small>💰 Saldo disponível</small>
+      <h2 id="saldo">R$ 0,00</h2>
+    </div>
+    <div class="card">
+      <small>📋 Lançamentos</small>
+      <h2 id="quantidade">0</h2>
+    </div>
+  </div>
+
+  <div class="section">
+    <h3>➕ Novo lançamento</h3>
+    <form id="form">
+      <select id="pessoa" required>
+        <option value="Pessoa 1">Pessoa 1</option>
+        <option value="Pessoa 2">Pessoa 2</option>
+        <option value="Pessoa 3">Pessoa 3</option>
+      </select>
+
+      <select id="tipo">
+        <option value="despesa">Despesa</option>
+        <option value="receita">Receita</option>
+      </select>
+
+      <input id="descricao" placeholder="Descrição" required>
+
+      <select id="categoria">
+        <option>Alimentação</option>
+        <option>Moradia</option>
+        <option>Transporte</option>
+        <option>Saúde</option>
+        <option>Lazer</option>
+        <option>Educação</option>
+        <option>Compras</option>
+        <option>Salário</option>
+        <option>Outros</option>
+      </select>
+
+      <input id="valor" type="number" min="0.01" step="0.01"
+        placeholder="Valor (R$)" required>
+
+      <input id="data" type="date" required>
+
+      <button class="primary" type="submit">Adicionar lançamento</button>
+    </form>
+  </div>
+
+  <div class="section">
+    <h3>📈 Gráficos financeiros</h3>
+    <div class="charts">
+      <div class="chart-box">
+        <canvas id="graficoCategorias"></canvas>
       </div>
-      <p id="modal-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Tem certeza que deseja continuar?</p>
-      <div class="flex justify-end gap-3">
-        <button id="modal-cancel" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
-          Cancelar
-        </button>
-        <button id="modal-confirm" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm">
-          Confirmar
-        </button>
+      <div class="chart-box">
+        <canvas id="graficoPessoas"></canvas>
+      </div>
+      <div class="chart-box">
+        <canvas id="graficoMensal"></canvas>
       </div>
     </div>
   </div>
 
-  <!-- Modal para Editar Nomes das 3 Pessoas -->
-  <div id="names-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-100">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-slate-900">Personalizar Participantes</h3>
-        <button id="close-names-modal" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-      <p class="text-xs text-slate-500 mb-4">Altere os nomes abaixo para identificar cada aba e os gráficos comparativos.</p>
-      <form id="names-form" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Pessoa 1 (Indigo)</label>
-          <input type="text" id="input-name-p1" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Pessoa 2 (Esmeralda)</label>
-          <input type="text" id="input-name-p2" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Pessoa 3 (Âmbar)</label>
-          <input type="text" id="input-name-p3" maxlength="24" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="cancel-names-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm">Salvar Nomes</button>
-        </div>
-      </form>
+  <div class="section">
+    <h3>📑 Histórico de lançamentos</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Pessoa</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Tipo</th>
+            <th>Valor</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="lista"></tbody>
+      </table>
     </div>
   </div>
 
-  <!-- Cabeçalho Principal -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <!-- Logo e Título -->
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-          </div>
-          <div>
-            <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Finanças Trio</h1>
-            <p class="text-xs text-slate-500">Controle de gastos individual e consolidado</p>
-          </div>
-        </div>
-
-        <!-- Barra de Ações Rápidas -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-edit-names" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
-            </svg>
-            Editar Nomes
-          </button>
-
-          <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-            </svg>
-            Exportar JSON
-          </button>
-
-          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
-            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-            </svg>
-            Importar JSON
-            <input type="file" id="input-import-json" accept=".json" class="hidden" />
-          </label>
-
-          <button id="btn-reset-demo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
-            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-            </svg>
-            Restaurar Exemplos
-          </button>
-        </div>
-      </div>
-
-      <!-- Navegação por Abas (Resumo Geral + 3 Pessoas) -->
-      <nav aria-label="Abas de Participantes" class="mt-4 flex gap-2 overflow-x-auto pb-1">
-        <button data-tab="all" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap">
-          <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
-          <span>Resumo Consolidado</span>
-        </button>
-        <button data-tab="p1" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap">
-          <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-          <span id="tab-label-p1">Ana Clara</span>
-        </button>
-        <button data-tab="p2" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-          <span id="tab-label-p2">Bruno Silva</span>
-        </button>
-        <button data-tab="p3" class="tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap">
-          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-          <span id="tab-label-p3">Carla Mendes</span>
-        </button>
-      </nav>
-    </div>
-  </header>
-
-  <!-- Conteúdo Principal -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- Barra de Filtros Globais -->
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-2">
-        <span id="active-view-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700">
-          Visão Geral
-        </span>
-        <span id="records-count" class="text-xs text-slate-500 font-medium">0 lançamentos exibidos</span>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-3">
-        <!-- Filtro de Mês -->
-        <div class="flex items-center gap-1.5">
-          <label for="filter-month" class="text-xs font-semibold text-slate-600">Mês:</label>
-          <select id="filter-month" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
-            <option value="ALL">Todos os meses</option>
-          </select>
-        </div>
-
-        <!-- Filtro de Categoria -->
-        <div class="flex items-center gap-1.5">
-          <label for="filter-category" class="text-xs font-semibold text-slate-600">Categoria:</label>
-          <select id="filter-category" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
-            <option value="ALL">Todas as categorias</option>
-          </select>
-        </div>
-
-        <!-- Filtro de Tipo -->
-        <div class="flex items-center gap-1.5">
-          <label for="filter-type" class="text-xs font-semibold text-slate-600">Tipo:</label>
-          <select id="filter-type" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
-            <option value="ALL">Todos</option>
-            <option value="income">Receitas</option>
-            <option value="expense">Despesas</option>
-          </select>
-        </div>
-      </div>
-    </section>
-
-    <!-- Cards de Resumo Financeiro (Receitas, Despesas, Saldo) -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <!-- Card Receitas -->
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total de Receitas</p>
-          <p id="card-income" class="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</p>
-          <p id="card-income-sub" class="text-xs text-slate-400 mt-1">Entradas no período</p>
-        </div>
-        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"></path>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Card Despesas -->
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total de Despesas</p>
-          <p id="card-expense" class="text-2xl font-extrabold text-rose-600 mt-1">R$ 0,00</p>
-          <p id="card-expense-sub" class="text-xs text-slate-400 mt-1">Saídas no período</p>
-        </div>
-        <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"></path>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Card Saldo -->
-      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saldo Atual</p>
-          <p id="card-balance" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</p>
-          <p id="card-balance-sub" class="text-xs text-slate-400 mt-1">Receitas - Despesas</p>
-        </div>
-        <div id="card-balance-icon" class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"></path>
-          </svg>
-        </div>
-      </div>
-    </section>
-
-    <!-- Seção de Gráficos Interativos -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Gráfico 1: Rosca/Pizza por Categoria -->
-      <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Despesas por Categoria</h2>
-            <p class="text-xs text-slate-500">Distribuição percentual dos gastos</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">Rosca</span>
-        </div>
-        <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
-          <canvas id="categoryChart"></canvas>
-          <div id="empty-category-chart" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-xs">
-            <span>Nenhuma despesa para exibir no gráfico</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Gráfico 2: Barras Comparativas -->
-      <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h2 id="bar-chart-title" class="text-base font-bold text-slate-900">Comparativo entre Participantes</h2>
-            <p id="bar-chart-subtitle" class="text-xs text-slate-500">Receitas vs. Despesas por pessoa</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">Barras</span>
-        </div>
-        <div class="relative flex-1 min-h-[260px]">
-          <canvas id="comparisonChart"></canvas>
-        </div>
-      </div>
-    </section>
-
-    <!-- Área Inferior: Formulário de Novo Lançamento + Tabela de Lançamentos -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-      <!-- Formulário de Novo Lançamento -->
-      <div class="lg:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-        <h2 class="text-base font-bold text-slate-900 mb-1">Novo Lançamento</h2>
-        <p class="text-xs text-slate-500 mb-4">Adicione uma receita ou despesa rapidamente</p>
-
-        <form id="transaction-form" class="space-y-4">
-          <!-- Participante -->
-          <div>
-            <label for="tx-person" class="block text-xs font-semibold text-slate-700 mb-1">Pessoa</label>
-            <select id="tx-person" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
-              <option value="p1">Ana Clara</option>
-              <option value="p2">Bruno Silva</option>
-              <option value="p3">Carla Mendes</option>
-            </select>
-          </div>
-
-          <!-- Tipo (Despesa / Receita) -->
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Movimentação</label>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="cursor-pointer">
-                <input type="radio" name="tx-type" value="expense" checked class="peer sr-only" />
-                <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
-                  − Despesa
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="tx-type" value="income" class="peer sr-only" />
-                <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
-                  + Receita
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <!-- Descrição -->
-          <div>
-            <label for="tx-desc" class="block text-xs font-semibold text-slate-700 mb-1">Descrição</label>
-            <input type="text" id="tx-desc" placeholder="Ex: Supermercado, Salário, Aluguel..." required maxlength="60" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-          </div>
-
-          <!-- Valor e Data -->
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="tx-amount" class="block text-xs font-semibold text-slate-700 mb-1">Valor (R$)</label>
-              <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="0,00" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-            </div>
-            <div>
-              <label for="tx-date" class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
-              <input type="date" id="tx-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
-            </div>
-          </div>
-
-          <!-- Categoria -->
-          <div>
-            <label for="tx-category" class="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
-            <select id="tx-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
-              <!-- Preenchido via JS -->
-            </select>
-          </div>
-
-          <button type="submit" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-bold shadow-sm shadow-indigo-200 transition flex items-center justify-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
-            </svg>
-            Adicionar Lançamento
-          </button>
-        </form>
-      </div>
-
-      <!-- Lista / Histórico de Lançamentos -->
-      <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Histórico de Movimentações</h2>
-            <p class="text-xs text-slate-500">Ordenado dos lançamentos mais recentes para os mais antigos</p>
-          </div>
-          <div class="relative">
-            <input type="text" id="search-input" placeholder="Buscar descrição..." class="w-full sm:w-56 pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none" />
-            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-            </svg>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <th class="py-3 px-4">Data</th>
-                <th class="py-3 px-4">Pessoa</th>
-                <th class="py-3 px-4">Descrição</th>
-                <th class="py-3 px-4">Categoria</th>
-                <th class="py-3 px-4 text-right">Valor</th>
-                <th class="py-3 px-4 text-center">Ação</th>
-              </tr>
-            </thead>
-            <tbody id="transactions-tbody" class="divide-y divide-slate-100 text-sm">
-              <!-- Linhas inseridas via JS -->
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Estado Vazio -->
-        <div id="empty-table-state" class="hidden py-12 px-4 text-center">
-          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-            </svg>
-          </div>
-          <p class="text-sm font-semibold text-slate-700">Nenhum lançamento encontrado</p>
-          <p class="text-xs text-slate-400 mt-1">Tente limpar os filtros ou adicione uma nova movimentação ao lado.</p>
-        </div>
-      </div>
-
-    </section>
-  </main>
-
-  <!-- Rodapé -->
-  <footer class="bg-white border-t border-slate-200 mt-12 py-4">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-      <span>Finanças Trio • Os dados são salvos automaticamente no navegador (localStorage).</span>
-      <span>Desenvolvido com Chart.js & Tailwind CSS</span>
-    </div>
-  </footer>
-
-  <!-- Lógica JavaScript Completa -->
-  <script>
-    (function () {
-      'use strict';
-
-      // =========================================================================
-      // 1. CONSTANTES E CONFIGURAÇÕES
-      // =========================================================================
-      const STORAGE_KEY = 'financas_trio_v1';
-
-      const CATEGORIES = [
-        { name: 'Moradia', color: '#6366f1' },
-        { name: 'Alimentação', color: '#10b981' },
-        { name: 'Transporte', color: '#f59e0b' },
-        { name: 'Lazer', color: '#ec4899' },
-        { name: 'Saúde', color: '#ef4444' },
-        { name: 'Educação', color: '#8b5cf6' },
-        { name: 'Assinaturas', color: '#06b6d4' },
-        { name: 'Salário / Renda', color: '#14b8a6' },
-        { name: 'Outros', color: '#64748b' },
-      ];
-
-      const PERSON_STYLES = {
-        p1: { badgeBg: 'bg-indigo-50', badgeText: 'text-indigo-700', dot: 'bg-indigo-500', hex: '#6366f1' },
-        p2: { badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-700', dot: 'bg-emerald-500', hex: '#10b981' },
-        p3: { badgeBg: 'bg-amber-50', badgeText: 'text-amber-700', dot: 'bg-amber-500', hex: '#f59e0b' },
-      };
-
-      // =========================================================================
-      // 2. DADOS DE EXEMPLO PRÉ-CARREGADOS
-      // =========================================================================
-      function getDefaultDemoData() {
-        // Gera datas relativas aos últimos 2 meses para os filtros funcionarem bem sempre
-        const now = new Date();
-        const y = now.getFullYear();
-        const mCurrent = String(now.getMonth() + 1).padStart(2, '0');
-        const prevDate = new Date(y, now.getMonth() - 1, 1);
-        const yPrev = prevDate.getFullYear();
-        const mPrev = String(prevDate.getMonth() + 1).padStart(2, '0');
-
-        return {
-          names: {
-            p1: 'Ana Clara',
-            p2: 'Bruno Silva',
-            p3: 'Carla Mendes',
-          },
-          transactions: [
-            // Pessoa 1: Ana Clara
-            { id: 'tx-101', person: 'p1', type: 'income', desc: 'Salário Mensal', category: 'Salário / Renda', amount: 5200.00, date: `${y}-${mCurrent}-05` },
-            { id: 'tx-102', person: 'p1', type: 'expense', desc: 'Aluguel Apartamento', category: 'Moradia', amount: 1650.00, date: `${y}-${mCurrent}-08` },
-            { id: 'tx-103', person: 'p1', type: 'expense', desc: 'Supermercado Semanal', category: 'Alimentação', amount: 485.90, date: `${y}-${mCurrent}-11` },
-            { id: 'tx-104', person: 'p1', type: 'expense', desc: 'Pós-Graduação Online', category: 'Educação', amount: 390.00, date: `${y}-${mCurrent}-14` },
-            { id: 'tx-105', person: 'p1', type: 'expense', desc: 'Streaming & Nuvem', category: 'Assinaturas', amount: 64.90, date: `${y}-${mCurrent}-16` },
-            { id: 'tx-106', person: 'p1', type: 'income', desc: 'Salário Mês Anterior', category: 'Salário / Renda', amount: 5200.00, date: `${yPrev}-${mPrev}-05` },
-            { id: 'tx-107', person: 'p1', type: 'expense', desc: 'Aluguel Mês Anterior', category: 'Moradia', amount: 1650.00, date: `${yPrev}-${mPrev}-08` },
-
-            // Pessoa 2: Bruno Silva
-            { id: 'tx-201', person: 'p2', type: 'income', desc: 'Salário CLT', category: 'Salário / Renda', amount: 4600.00, date: `${y}-${mCurrent}-05` },
-            { id: 'tx-202', person: 'p2', type: 'income', desc: 'Projeto Freelance UI', category: 'Salário / Renda', amount: 1150.00, date: `${y}-${mCurrent}-15` },
-            { id: 'tx-203', person: 'p2', type: 'expense', desc: 'Combustível e Estacionamento', category: 'Transporte', amount: 540.00, date: `${y}-${mCurrent}-09` },
-            { id: 'tx-204', person: 'p2', type: 'expense', desc: 'Restaurante Fim de Semana', category: 'Lazer', amount: 260.50, date: `${y}-${mCurrent}-12` },
-            { id: 'tx-205', person: 'p2', type: 'expense', desc: 'Conta de Luz e Internet', category: 'Moradia', amount: 320.00, date: `${y}-${mCurrent}-10` },
-            { id: 'tx-206', person: 'p2', type: 'expense', desc: 'Academia & Suplementos', category: 'Saúde', amount: 210.00, date: `${y}-${mCurrent}-07` },
-            { id: 'tx-207', person: 'p2', type: 'income', desc: 'Salário Mês Anterior', category: 'Salário / Renda', amount: 4600.00, date: `${yPrev}-${mPrev}-05` },
-
-            // Pessoa 3: Carla Mendes
-            { id: 'tx-301', person: 'p3', type: 'income', desc: 'Honorários Consultoria', category: 'Salário / Renda', amount: 6100.00, date: `${y}-${mCurrent}-03` },
-            { id: 'tx-302', person: 'p3', type: 'expense', desc: 'Condomínio e IPTU', category: 'Moradia', amount: 890.00, date: `${y}-${mCurrent}-10` },
-            { id: 'tx-303', person: 'p3', type: 'expense', desc: 'Feira Orgânica & Açougue', category: 'Alimentação', amount: 620.00, date: `${y}-${mCurrent}-13` },
-            { id: 'tx-304', person: 'p3', type: 'expense', desc: 'Plano de Saúde', category: 'Saúde', amount: 580.00, date: `${y}-${mCurrent}-06` },
-            { id: 'tx-305', person: 'p3', type: 'expense', desc: 'Cinema e Teatro', category: 'Lazer', amount: 185.00, date: `${y}-${mCurrent}-18` },
-            { id: 'tx-306', person: 'p3', type: 'expense', desc: 'Aplicativos de Mobilidade', category: 'Transporte', amount: 230.00, date: `${y}-${mCurrent}-17` },
-            { id: 'tx-307', person: 'p3', type: 'income', desc: 'Honorários Mês Anterior', category: 'Salário / Renda', amount: 5800.00, date: `${yPrev}-${mPrev}-03` },
-          ],
-        };
-      }
-
-      // =========================================================================
-      // 3. ESTADO DA APLICAÇÃO
-      // =========================================================================
-      let state = {
-        activeTab: 'all', // 'all' | 'p1' | 'p2' | 'p3'
-        filterMonth: 'ALL',
-        filterCategory: 'ALL',
-        filterType: 'ALL',
-        searchQuery: '',
-        data: loadStateFromStorage(),
-      };
-
-      let categoryChartInstance = null;
-      let comparisonChartInstance = null;
-
-      function loadStateFromStorage() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.names && Array.isArray(parsed.transactions)) {
-              return parsed;
-            }
-          }
-        } catch (err) {
-          console.error('Erro ao ler localStorage:', err);
-        }
-        return getDefaultDemoData();
-      }
-
-      function saveStateToStorage() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
-        } catch (err) {
-          console.error('Erro ao salvar no localStorage:', err);
-          showToast('Não foi possível salvar localmente.', 'error');
-        }
-      }
-
-      // =========================================================================
-      // 4. UTILITÁRIOS DE FORMATAÇÃO E UI
-      // =========================================================================
-      const currencyFormatter = new Intl.NumberFormat('pt-BR', {
-        style: 'currency',
-        currency: 'BRL',
-      });
-
-      function formatCurrency(val) {
-        return currencyFormatter.format(val || 0);
-      }
-
-      function formatDateBR(isoDate) {
-        if (!isoDate) return '-';
-        const [y, m, d] = isoDate.split('-');
-        return `${d}/${m}/${y}`;
-      }
-
-      function formatMonthLabel(yyyyMm) {
-        const [y, m] = yyyyMm.split('-');
-        const months = [
-          'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
-          'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
-        ];
-        return `${months[parseInt(m, 10) - 1]}/${y}`;
-      }
-
-      function getCategoryColor(catName) {
-        const found = CATEGORIES.find((c) => c.name === catName);
-        return found ? found.color : '#64748b';
-      }
-
-      function showToast(message, type = 'success') {
-        const container = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        const bgClass =
-          type === 'error'
-            ? 'bg-rose-600 text-white'
-            : type === 'info'
-            ? 'bg-slate-800 text-white'
-            : 'bg-emerald-600 text-white';
-
-        toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
-        toast.textContent = message;
-        container.appendChild(toast);
-
-        requestAnimationFrame(() => {
-          toast.classList.remove('translate-y-2', 'opacity-0');
-        });
-
-        setTimeout(() => {
-          toast.classList.add('opacity-0', 'translate-y-2');
-          setTimeout(() => toast.remove(), 300);
-        }, 3200);
-      }
-
-      // Modal de Confirmação Promisificado
-      function askConfirmation(title, message) {
-        return new Promise((resolve) => {
-          const modal = document.getElementById('confirm-modal');
-          document.getElementById('modal-title').textContent = title;
-          document.getElementById('modal-message').textContent = message;
-
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-
-          const btnCancel = document.getElementById('modal-cancel');
-          const btnConfirm = document.getElementById('modal-confirm');
-
-          const cleanup = (result) => {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            btnCancel.removeEventListener('click', onCancel);
-            btnConfirm.removeEventListener('click', onConfirm);
-            resolve(result);
-          };
-
-          const onCancel = () => cleanup(false);
-          const onConfirm = () => cleanup(true);
-
-          btnCancel.addEventListener('click', onCancel);
-          btnConfirm.addEventListener('click', onConfirm);
-        });
-      }
-
-      // =========================================================================
-      // 5. FILTRAGEM E CÁLCULOS
-      // =========================================================================
-      function getFilteredTransactions() {
-        return state.data.transactions
-          .filter((tx) => {
-            if (state.activeTab !== 'all' && tx.person !== state.activeTab) return false;
-            if (state.filterMonth !== 'ALL' && !tx.date.startsWith(state.filterMonth)) return false;
-            if (state.filterCategory !== 'ALL' && tx.category !== state.filterCategory) return false;
-            if (state.filterType !== 'ALL' && tx.type !== state.filterType) return false;
-            if (state.searchQuery.trim() !== '') {
-              const q = state.searchQuery.toLowerCase();
-              const matchDesc = tx.desc.toLowerCase().includes(q);
-              const matchCat = tx.category.toLowerCase().includes(q);
-              if (!matchDesc && !matchCat) return false;
-            }
-            return true;
-          })
-          .sort((a, b) => b.date.localeCompare(a.date));
-      }
-
-      // =========================================================================
-      // 6. ATUALIZAÇÃO DA INTERFACE (DOM)
-      // =========================================================================
-      function syncNamesAcrossUI() {
-        const { p1, p2, p3 } = state.data.names;
-        document.getElementById('tab-label-p1').textContent = p1;
-        document.getElementById('tab-label-p2').textContent = p2;
-        document.getElementById('tab-label-p3').textContent = p3;
-
-        const txPersonSelect = document.getElementById('tx-person');
-        txPersonSelect.options[0].text = p1;
-        txPersonSelect.options[1].text = p2;
-        txPersonSelect.options[2].text = p3;
-      }
-
-      function populateDropdownOptions() {
-        // Categorias no formulário e filtro
-        const txCatSelect = document.getElementById('tx-category');
-        const filterCatSelect = document.getElementById('filter-category');
-
-        txCatSelect.innerHTML = '';
-        filterCatSelect.innerHTML = '<option value="ALL">Todas as categorias</option>';
-
-        CATEGORIES.forEach((cat) => {
-          const opt1 = document.createElement('option');
-          opt1.value = cat.name;
-          opt1.textContent = cat.name;
-          txCatSelect.appendChild(opt1);
-
-          const opt2 = document.createElement('option');
-          opt2.value = cat.name;
-          opt2.textContent = cat.name;
-          filterCatSelect.appendChild(opt2);
-        });
-
-        updateMonthFilterOptions();
-      }
-
-      function updateMonthFilterOptions() {
-        const filterMonthSelect = document.getElementById('filter-month');
-        const previousVal = state.filterMonth;
-
-        const monthsSet = new Set();
-        state.data.transactions.forEach((tx) => {
-          if (tx.date && tx.date.length >= 7) {
-            monthsSet.add(tx.date.slice(0, 7));
-          }
-        });
-
-        const sortedMonths = Array.from(monthsSet).sort().reverse();
-        filterMonthSelect.innerHTML = '<option value="ALL">Todos os meses</option>';
-
-        sortedMonths.forEach((m) => {
-          const opt = document.createElement('option');
-          opt.value = m;
-          opt.textContent = formatMonthLabel(m);
-          filterMonthSelect.appendChild(opt);
-        });
-
-        if (sortedMonths.includes(previousVal)) {
-          filterMonthSelect.value = previousVal;
-        } else {
-          state.filterMonth = 'ALL';
-          filterMonthSelect.value = 'ALL';
-        }
-      }
-
-      function updateTabsVisualState() {
-        document.querySelectorAll('.tab-btn').forEach((btn) => {
-          const tabId = btn.getAttribute('data-tab');
-          const isActive = tabId === state.activeTab;
-          if (isActive) {
-            btn.className =
-              'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-sm shadow-indigo-200 transition whitespace-nowrap';
-          } else {
-            btn.className =
-              'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition whitespace-nowrap';
-          }
-        });
-
-        // Badge da visão ativa
-        const badge = document.getElementById('active-view-badge');
-        if (state.activeTab === 'all') {
-          badge.textContent = 'Resumo Consolidado (Todos)';
-          badge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-white';
-        } else {
-          const personName = state.data.names[state.activeTab];
-          badge.textContent = `Aba Individual: ${personName}`;
-          const st = PERSON_STYLES[state.activeTab];
-          badge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${st.badgeBg} ${st.badgeText}`;
-          // Sincroniza select do formulário para facilitar inserção na aba ativa
-          document.getElementById('tx-person').value = state.activeTab;
-        }
-      }
-
-      function renderSummaryCards(filteredTx) {
-        let income = 0;
-        let expense = 0;
-
-        filteredTx.forEach((tx) => {
-          if (tx.type === 'income') income += tx.amount;
-          else expense += tx.amount;
-        });
-
-        const balance = income - expense;
-
-        document.getElementById('card-income').textContent = formatCurrency(income);
-        document.getElementById('card-expense').textContent = formatCurrency(expense);
-
-        const balanceEl = document.getElementById('card-balance');
-        balanceEl.textContent = formatCurrency(balance);
-        if (balance > 0) {
-          balanceEl.className = 'text-2xl font-extrabold text-emerald-600 mt-1';
-        } else if (balance < 0) {
-          balanceEl.className = 'text-2xl font-extrabold text-rose-600 mt-1';
-        } else {
-          balanceEl.className = 'text-2xl font-extrabold text-slate-900 mt-1';
-        }
-
-        document.getElementById('records-count').textContent = `${filteredTx.length} ${
-          filteredTx.length === 1 ? 'lançamento exibido' : 'lançamentos exibidos'
-        }`;
-      }
-
-      function renderTransactionsTable(filteredTx) {
-        const tbody = document.getElementById('transactions-tbody');
-        const emptyState = document.getElementById('empty-table-state');
-        tbody.innerHTML = '';
-
-        if (filteredTx.length === 0) {
-          emptyState.classList.remove('hidden');
-          return;
-        }
-        emptyState.classList.add('hidden');
-
-        filteredTx.forEach((tx) => {
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-slate-50/90 transition group';
-
-          const personName = state.data.names[tx.person] || tx.person;
-          const pStyle = PERSON_STYLES[tx.person] || PERSON_STYLES.p1;
-          const catColor = getCategoryColor(tx.category);
-          const isIncome = tx.type === 'income';
-
-          tr.innerHTML = `
-            <td class="py-3.5 px-4 text-xs font-medium text-slate-500 whitespace-nowrap">${formatDateBR(tx.date)}</td>
-            <td class="py-3.5 px-4 whitespace-nowrap">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${pStyle.badgeBg} ${pStyle.badgeText}">
-                <span class="w-1.5 h-1.5 rounded-full ${pStyle.dot}"></span>
-                ${escapeHTML(personName)}
-              </span>
-            </td>
-            <td class="py-3.5 px-4 font-medium text-slate-800">${escapeHTML(tx.desc)}</td>
-            <td class="py-3.5 px-4 whitespace-nowrap">
-              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background-color: ${catColor}"></span>
-                ${escapeHTML(tx.category)}
-              </span>
-            </td>
-            <td class="py-3.5 px-4 text-right font-bold whitespace-nowrap ${isIncome ? 'text-emerald-600' : 'text-rose-600'}">
-              ${isIncome ? '+' : '−'} ${formatCurrency(tx.amount)}
-            </td>
-            <td class="py-3.5 px-4 text-center whitespace-nowrap">
-              <button data-delete-id="${tx.id}" title="Remover lançamento" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                </svg>
-              </button>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
-
-      function escapeHTML(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-      }
-
-      // =========================================================================
-      // 7. GRÁFICOS INTERATIVOS (CHART.JS)
-      // =========================================================================
-      function renderCharts(filteredTx) {
-        renderCategoryDoughnutChart(filteredTx);
-        renderComparisonBarChart();
-      }
-
-      function renderCategoryDoughnutChart(filteredTx) {
-        const ctx = document.getElementById('categoryChart').getContext('2d');
-        const emptyOverlay = document.getElementById('empty-category-chart');
-
-        const expenseMap = {};
-        filteredTx
-          .filter((tx) => tx.type === 'expense')
-          .forEach((tx) => {
-            expenseMap[tx.category] = (expenseMap[tx.category] || 0) + tx.amount;
-          });
-
-        const labels = Object.keys(expenseMap);
-        const values = Object.values(expenseMap);
-        const colors = labels.map((l) => getCategoryColor(l));
-
-        if (categoryChartInstance) {
-          categoryChartInstance.destroy();
-        }
-
-        if (labels.length === 0) {
-          emptyOverlay.classList.remove('hidden');
-          return;
-        }
-        emptyOverlay.classList.add('hidden');
-
-        categoryChartInstance = new Chart(ctx, {
-          type: 'doughnut',
-          data: {
-            labels,
-            datasets: [
-              {
-                data: values,
-                backgroundColor: colors,
-                borderWidth: 2,
-                borderColor: '#ffffff',
-                hoverOffset: 6,
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '64%',
-            plugins: {
-              legend: {
-                position: 'right',
-                labels: {
-                  usePointStyle: true,
-                  pointStyle: 'circle',
-                  padding: 14,
-                  font: { family: 'Inter', size: 11, weight: '600' },
-                  color: '#475569',
-                },
-              },
-              tooltip: {
-                callbacks: {
-                  label: function (context) {
-                    const val = context.parsed;
-                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
-                    const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
-                    return ` ${context.label}: ${formatCurrency(val)} (${pct}%)`;
-                  },
-                },
-              },
-            },
-          },
-        });
-      }
-
-      function renderComparisonBarChart() {
-        const ctx = document.getElementById('comparisonChart').getContext('2d');
-        const titleEl = document.getElementById('bar-chart-title');
-        const subEl = document.getElementById('bar-chart-subtitle');
-
-        if (comparisonChartInstance) {
-          comparisonChartInstance.destroy();
-        }
-
-        // Respeita o filtro de mês e categoria mesmo na visão comparativa
-        const baseTx = state.data.transactions.filter((tx) => {
-          if (state.filterMonth !== 'ALL' && !tx.date.startsWith(state.filterMonth)) return false;
-          if (state.filterCategory !== 'ALL' && tx.category !== state.filterCategory) return false;
-          return true;
-        });
-
-        if (state.activeTab === 'all') {
-          // Comparativo entre as 3 pessoas
-          titleEl.textContent = 'Comparativo entre Participantes';
-          subEl.textContent = 'Receitas vs. Despesas de cada pessoa no filtro atual';
-
-          const keys = ['p1', 'p2', 'p3'];
-          const labels = keys.map((k) => state.data.names[k]);
-
-          const incomes = keys.map((k) =>
-            baseTx.filter((t) => t.person === k && t.type === 'income').reduce((s, t) => s + t.amount, 0)
-          );
-          const expenses = keys.map((k) =>
-            baseTx.filter((t) => t.person === k && t.type === 'expense').reduce((s, t) => s + t.amount, 0)
-          );
-
-          comparisonChartInstance = new Chart(ctx, {
-            type: 'bar',
-            data: {
-              labels,
-              datasets: [
-                {
-                  label: 'Receitas',
-                  data: incomes,
-                  backgroundColor: '#10b981',
-                  borderRadius: 8,
-                  maxBarThickness: 42,
-                },
-                {
-                  label: 'Despesas',
-                  data: expenses,
-                  backgroundColor: '#f43f5e',
-                  borderRadius: 8,
-                  maxBarThickness: 42,
-                },
-              ],
-            },
-            options: getBarChartOptions(),
-          });
-        } else {
-          // Evolução mensal da pessoa selecionada
-          const personName = state.data.names[state.activeTab];
-          titleEl.textContent = `Evolução Mensal • ${personName}`;
-          subEl.textContent = 'Comparativo de Receitas e Despesas ao longo dos meses';
-
-          const personTx = state.data.transactions.filter((t) => t.person === state.activeTab);
-          const monthsSet = new Set(personTx.map((t) => t.date.slice(0, 7)));
-          const sortedMonths = Array.from(monthsSet).sort();
-
-          const labels = sortedMonths.map(formatMonthLabel);
-          const incomes = sortedMonths.map((m) =>
-            personTx.filter((t) => t.date.startsWith(m) && t.type === 'income').reduce((s, t) => s + t.amount, 0)
-          );
-          const expenses = sortedMonths.map((m) =>
-            personTx.filter((t) => t.date.startsWith(m) && t.type === 'expense').reduce((s, t) => s + t.amount, 0)
-          );
-
-          comparisonChartInstance = new Chart(ctx, {
-            type: 'bar',
-            data: {
-              labels,
-              datasets: [
-                {
-                  label: 'Receitas',
-                  data: incomes,
-                  backgroundColor: '#10b981',
-                  borderRadius: 8,
-                  maxBarThickness: 42,
-                },
-                {
-                  label: 'Despesas',
-                  data: expenses,
-                  backgroundColor: '#f43f5e',
-                  borderRadius: 8,
-                  maxBarThickness: 42,
-                },
-              ],
-            },
-            options: getBarChartOptions(),
-          });
-        }
-      }
-
-      function getBarChartOptions() {
-        return {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              position: 'top',
-              align: 'end',
-              labels: {
-                usePointStyle: true,
-                pointStyle: 'circle',
-                font: { family: 'Inter', size: 11, weight: '600' },
-                color: '#475569',
-              },
-            },
-            tooltip: {
-              callbacks: {
-                label: function (context) {
-                  return ` ${context.dataset.label}: ${formatCurrency(context.parsed.y)}`;
-                },
-              },
-            },
-          },
-          scales: {
-            x: {
-              grid: { display: false },
-              ticks: { font: { family: 'Inter', size: 12, weight: '600' }, color: '#334155' },
-            },
-            y: {
-              beginAtZero: true,
-              grid: { color: '#f1f5f9' },
-              ticks: {
-                font: { family: 'Inter', size: 11 },
-                color: '#64748b',
-                callback: (val) => 'R$ ' + val.toLocaleString('pt-BR'),
-              },
-            },
-          },
-        };
-      }
-
-      // =========================================================================
-      // 8. RENDERIZAÇÃO COMPLETA
-      // =========================================================================
-      function renderAll() {
-        syncNamesAcrossUI();
-        updateTabsVisualState();
-        const filtered = getFilteredTransactions();
-        renderSummaryCards(filtered);
-        renderTransactionsTable(filtered);
-        renderCharts(filtered);
-      }
-
-      // =========================================================================
-      // 9. EVENT LISTENERS E HANDLERS
-      // =========================================================================
-      function bindEvents() {
-        // Alternar Abas
-        document.querySelectorAll('.tab-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activeTab = btn.getAttribute('data-tab');
-            renderAll();
-          });
-        });
-
-        // Filtros
-        document.getElementById('filter-month').addEventListener('change', (e) => {
-          state.filterMonth = e.target.value;
-          renderAll();
-        });
-
-        document.getElementById('filter-category').addEventListener('change', (e) => {
-          state.filterCategory = e.target.value;
-          renderAll();
-        });
-
-        document.getElementById('filter-type').addEventListener('change', (e) => {
-          state.filterType = e.target.value;
-          renderAll();
-        });
-
-        document.getElementById('search-input').addEventListener('input', (e) => {
-          state.searchQuery = e.target.value;
-          renderAll();
-        });
-
-        // Sugestão inteligente de categoria ao trocar Receita/Despesa
-        document.querySelectorAll('input[name="tx-type"]').forEach((radio) => {
-          radio.addEventListener('change', (e) => {
-            const catSelect = document.getElementById('tx-category');
-            if (e.target.value === 'income') {
-              catSelect.value = 'Salário / Renda';
-            } else if (catSelect.value === 'Salário / Renda') {
-              catSelect.value = 'Alimentação';
-            }
-          });
-        });
-
-        // Adicionar Novo Lançamento
-        document.getElementById('transaction-form').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const person = document.getElementById('tx-person').value;
-          const type = document.querySelector('input[name="tx-type"]:checked').value;
-          const desc = document.getElementById('tx-desc').value.trim();
-          const amount = parseFloat(document.getElementById('tx-amount').value);
-          const date = document.getElementById('tx-date').value;
-          const category = document.getElementById('tx-category').value;
-
-          if (!desc || isNaN(amount) || amount <= 0 || !date) {
-            showToast('Preencha todos os campos corretamente.', 'error');
-            return;
-          }
-
-          const newTx = {
-            id: 'tx-' + Date.now(),
-            person,
-            type,
-            desc,
-            category,
-            amount,
-            date,
-          };
-
-          state.data.transactions.unshift(newTx);
-          saveStateToStorage();
-          updateMonthFilterOptions();
-
-          // Limpa campos de texto/valor
-          document.getElementById('tx-desc').value = '';
-          document.getElementById('tx-amount').value = '';
-
-          renderAll();
-          showToast(`Lançamento adicionado para ${state.data.names[person]}!`);
-        });
-
-        // Remover Lançamento (Delegação de Eventos na Tabela)
-        document.getElementById('transactions-tbody').addEventListener('click', async (e) => {
-          const btn = e.target.closest('[data-delete-id]');
-          if (!btn) return;
-
-          const id = btn.getAttribute('data-delete-id');
-          const tx = state.data.transactions.find((t) => t.id === id);
-          if (!tx) return;
-
-          const confirmed = await askConfirmation(
-            'Excluir Lançamento',
-            `Deseja remover "${tx.desc}" (${formatCurrency(tx.amount)})?`
-          );
-
-          if (confirmed) {
-            state.data.transactions = state.data.transactions.filter((t) => t.id !== id);
-            saveStateToStorage();
-            updateMonthFilterOptions();
-            renderAll();
-            showToast('Lançamento removido.', 'info');
-          }
-        });
-
-        // Modal Editar Nomes
-        const namesModal = document.getElementById('names-modal');
-        document.getElementById('btn-edit-names').addEventListener('click', () => {
-          document.getElementById('input-name-p1').value = state.data.names.p1;
-          document.getElementById('input-name-p2').value = state.data.names.p2;
-          document.getElementById('input-name-p3').value = state.data.names.p3;
-          namesModal.classList.remove('hidden');
-          namesModal.classList.add('flex');
-        });
-
-        const closeNamesModal = () => {
-          namesModal.classList.add('hidden');
-          namesModal.classList.remove('flex');
-        };
-
-        document.getElementById('close-names-modal').addEventListener('click', closeNamesModal);
-        document.getElementById('cancel-names-btn').addEventListener('click', closeNamesModal);
-
-        document.getElementById('names-form').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const n1 = document.getElementById('input-name-p1').value.trim();
-          const n2 = document.getElementById('input-name-p2').value.trim();
-          const n3 = document.getElementById('input-name-p3').value.trim();
-
-          if (!n1 || !n2 || !n3) return;
-
-          state.data.names = { p1: n1, p2: n2, p3: n3 };
-          saveStateToStorage();
-          closeNamesModal();
-          renderAll();
-          showToast('Nomes atualizados com sucesso!');
-        });
-
-        // Restaurar Dados de Exemplo
-        document.getElementById('btn-reset-demo').addEventListener('click', async () => {
-          const confirmed = await askConfirmation(
-            'Restaurar Dados de Exemplo',
-            'Isso substituirá todos os lançamentos e nomes atuais pelos dados de demonstração originais. Continuar?'
-          );
-          if (confirmed) {
-            state.data = getDefaultDemoData();
-            state.filterMonth = 'ALL';
-            state.filterCategory = 'ALL';
-            state.filterType = 'ALL';
-            state.searchQuery = '';
-            document.getElementById('search-input').value = '';
-            document.getElementById('filter-type').value = 'ALL';
-            saveStateToStorage();
-            populateDropdownOptions();
-            renderAll();
-            showToast('Dados de exemplo restaurados!');
-          }
-        });
-
-        // Exportar JSON
-        document.getElementById('btn-export-json').addEventListener('click', () => {
-          const dataStr = JSON.stringify(state.data, null, 2);
-          const blob = new Blob([dataStr], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          const today = new Date().toISOString().slice(0, 10);
-          a.href = url;
-          a.download = `financas-trio-backup-${today}.json`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-          showToast('Backup JSON exportado!');
-        });
-
-        // Importar JSON
-        document.getElementById('input-import-json').addEventListener('change', (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-
-          const reader = new FileReader();
-          reader.onload = (event) => {
-            try {
-              const imported = JSON.parse(event.target.result);
-              if (!imported || !imported.names || !Array.isArray(imported.transactions)) {
-                throw new Error('Formato de arquivo inválido.');
-              }
-              state.data = imported;
-              saveStateToStorage();
-              populateDropdownOptions();
-              renderAll();
-              showToast('Dados importados com sucesso!');
-            } catch (err) {
-              showToast('Erro ao importar JSON: arquivo inválido.', 'error');
-            } finally {
-              e.target.value = '';
-            }
-          };
-          reader.readAsText(file);
-        });
-      }
-
-      // =========================================================================
-      // 10. INICIALIZAÇÃO
-      // =========================================================================
-      function init() {
-        // Define data atual como padrão no formulário
-        document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
-        populateDropdownOptions();
-        bindEvents();
-        renderAll();
-      }
-
-      document.addEventListener('DOMContentLoaded', init);
-    })();
-  </script>
+</div>
+
+<footer>Controle Financeiro Familiar • Seus dados ficam no navegador</footer>
+
+<script>
+const hoje = new Date().toISOString().slice(0,10);
+
+const exemplos = [
+ {id:1,pessoa:'Pessoa 1',tipo:'receita',descricao:'Salário',categoria:'Salário',valor:3500,data:hoje},
+ {id:2,pessoa:'Pessoa 1',tipo:'despesa',descricao:'Supermercado',categoria:'Alimentação',valor:450,data:hoje},
+ {id:3,pessoa:'Pessoa 1',tipo:'despesa',descricao:'Combustível',categoria:'Transporte',valor:250,data:hoje},
+ {id:4,pessoa:'Pessoa 2',tipo:'receita',descricao:'Salário',categoria:'Salário',valor:2800,data:hoje},
+ {id:5,pessoa:'Pessoa 2',tipo:'despesa',descricao:'Aluguel',categoria:'Moradia',valor:900,data:hoje},
+ {id:6,pessoa:'Pessoa 2',tipo:'despesa',descricao:'Academia',categoria:'Saúde',valor:100,data:hoje},
+ {id:7,pessoa:'Pessoa 3',tipo:'receita',descricao:'Salário',categoria:'Salário',valor:2200,data:hoje},
+ {id:8,pessoa:'Pessoa 3',tipo:'despesa',descricao:'Restaurante',categoria:'Alimentação',valor:180,data:hoje},
+ {id:9,pessoa:'Pessoa 3',tipo:'despesa',descricao:'Cinema',categoria:'Lazer',valor:90,data:hoje}
+];
+
+let lancamentos;
+try {
+  lancamentos = JSON.parse(localStorage.getItem('financeiro3'));
+  if (!Array.isArray(lancamentos)) lancamentos = exemplos;
+} catch(e) {
+  lancamentos = exemplos;
+}
+
+let aba = 'geral';
+let charts = {};
+
+const dinheiro = n => n.toLocaleString('pt-BR',{
+  style:'currency',currency:'BRL'
+});
+
+function salvar(){
+ localStorage.setItem('financeiro3',JSON.stringify(lancamentos));
+}
+
+function changeTab(nome,botao){
+ aba=nome;
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+ botao.classList.add('active');
+ document.getElementById('pageTitle').textContent =
+ nome==='geral'?'Visão Geral':'Controle de '+nome;
+ document.getElementById('pessoa').value =
+ nome==='geral'?'Pessoa 1':nome;
+ atualizar();
+}
+
+function filtrados(){
+ return aba==='geral'?lancamentos:
+ lancamentos.filter(x=>x.pessoa===aba);
+}
+
+function resumo(lista){
+ let receitas=lista.filter(x=>x.tipo==='receita')
+   .reduce((s,x)=>s+x.valor,0);
+ let despesas=lista.filter(x=>x.tipo==='despesa')
+   .reduce((s,x)=>s+x.valor,0);
+ return {receitas,despesas,saldo:receitas-despesas};
+}
+
+function atualizar(){
+ const lista=filtrados();
+ const r=resumo(lista);
+
+ document.getElementById('receitas').textContent=dinheiro(r.receitas);
+ document.getElementById('despesas').textContent=dinheiro(r.despesas);
+ document.getElementById('saldo').textContent=dinheiro(r.saldo);
+ document.getElementById('saldo').className=r.saldo>=0?'green':'red';
+ document.getElementById('quantidade').textContent=lista.length;
+
+ const tbody=document.getElementById('lista');
+ tbody.innerHTML='';
+
+ [...lista].sort((a,b)=>b.data.localeCompare(a.data)).forEach(x=>{
+  const tr=document.createElement('tr');
+  const valores=[
+   new Date(x.data+'T12:00:00').toLocaleDateString('pt-BR'),
+   x.pessoa,x.descricao,x.categoria,
+   x.tipo==='receita'?'Receita':'Despesa',
+   dinheiro(x.valor)
+  ];
+  valores.forEach((v,i)=>{
+   const td=document.createElement('td');
+   td.textContent=v;
+   if(i===4){
+    const span=document.createElement('span');
+    span.className='badge '+(x.tipo==='receita'?'income':'expense');
+    span.textContent=v;
+    td.textContent='';
+    td.appendChild(span);
+   }
+   tr.appendChild(td);
+  });
+  const td=document.createElement('td');
+  const btn=document.createElement('button');
+  btn.className='delete';
+  btn.textContent='Excluir';
+  btn.onclick=()=>excluir(x.id);
+  td.appendChild(btn);
+  tr.appendChild(td);
+  tbody.appendChild(tr);
+ });
+
+ atualizarGraficos(lista);
+}
+
+function criarGrafico(id,tipo,labels,dados,cores,titulo){
+ if(charts[id]) charts[id].destroy();
+
+ charts[id]=new Chart(document.getElementById(id),{
+  type:tipo,
+  data:{
+   labels,
+   datasets:[{
+    label:titulo,
+    data:dados,
+    backgroundColor:cores,
+    borderColor:tipo==='line'?'#6558e8':cores,
+    borderWidth:tipo==='line'?3:1,
+    fill:tipo==='line'?false:true,
+    tension:.35
+   }]
+  },
+  options:{
+   responsive:true,
+   maintainAspectRatio:false,
+   plugins:{legend:{position:'bottom'},
+    title:{display:true,text:titulo}},
+   scales:tipo==='doughnut'?{}:{
+    y:{beginAtZero:true}
+   }
+  }
+ });
+}
+
+function atualizarGraficos(lista){
+ const despesas=lista.filter(x=>x.tipo==='despesa');
+
+ const categorias={};
+ despesas.forEach(x=>{
+  categorias[x.categoria]=(categorias[x.categoria]||0)+x.valor;
+ });
+
+ criarGrafico('graficoCategorias','doughnut',
+  Object.keys(categorias),Object.values(categorias),
+  ['#6558e8','#16a879','#f5ad45','#ed6270','#38a4d8','#9b70cf','#777','#b6a58b'],
+  'Despesas por categoria'
+ );
+
+ const pessoas=['Pessoa 1','Pessoa 2','Pessoa 3'];
+ const valores=pessoas.map(p=>despesas
+  .filter(x=>x.pessoa===p).reduce((s,x)=>s+x.valor,0));
+
+ criarGrafico('graficoPessoas','bar',pessoas,valores,
+  ['#6558e8','#16a879','#f5ad45'],
+  'Comparação de despesas'
+ );
+
+ const meses={};
+ despesas.forEach(x=>{
+  const mes=x.data.slice(0,7);
+  meses[mes]=(meses[mes]||0)+x.valor;
+ });
+ const ordenados=Object.entries(meses).sort((a,b)=>a[0].localeCompare(b[0]));
+
+ criarGrafico('graficoMensal','line',
+  ordenados.map(x=>x[0]),
+  ordenados.map(x=>x[1]),
+  '#6558e8','Evolução mensal das despesas'
+ );
+}
+
+function excluir(id){
+ if(!confirm('Deseja excluir este lançamento?'))return;
+ lancamentos=lancamentos.filter(x=>x.id!==id);
+ salvar();
+ atualizar();
+}
+
+document.getElementById('form').addEventListener('submit',e=>{
+ e.preventDefault();
+
+ const valor=Number(document.getElementById('valor').value);
+
+ if(!Number.isFinite(valor)||valor<=0){
+  alert('Informe um valor válido.');
+  return;
+ }
+
+ lancamentos.push({
+  id:Date.now()+Math.random(),
+  pessoa:document.getElementById('pessoa').value,
+  tipo:document.getElementById('tipo').value,
+  descricao:document.getElementById('descricao').value.trim(),
+  categoria:document.getElementById('categoria').value,
+  valor,
+  data:document.getElementById('data').value
+ });
+
+ salvar();
+ e.target.reset();
+ document.getElementById('data').value=hoje;
+ atualizar();
+});
+
+document.getElementById('data').value=hoje;
+atualizar();
+</script>
 </body>
 </html>
