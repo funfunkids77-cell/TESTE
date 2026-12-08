@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sabor & Brasa — Cardápio Digital</title>
+    <!-- Carregando Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes Google: Playfair Display para títulos elegantes e Plus Jakarta Sans para leitura limpa -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        stone: {
+                            950: '#0c0a09',
+                            900: '#1c1917',
+                            850: '#231f1d',
+                            800: '#292524',
+                        },
+                        terracotta: {
+                            400: '#e07a5f',
+                            500: '#d96547',
+                            600: '#c25135',
+                        },
+                        amber: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                        },
+                        cream: '#faf7f2'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-stone-950 text-cream antialiased selection:bg-terracotta-500 selection:text-white pb-20">
+
+    <!-- Notificação Toast Flutuante -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-stone-800 border border-terracotta-500/40 text-cream px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
+            <div class="bg-terracotta-500/20 text-terracotta-400 p-1.5 rounded-full">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+            <span id="toast-message" class="text-sm font-medium">Ação concluída com sucesso!</span>
+        </div>
+    </div>
+
+    <!-- Cabeçalho Hero Elegante -->
+    <header class="relative overflow-hidden border-b border-stone-800/80 bg-stone-900">
+        <!-- Imagem de fundo sutil com overlay -->
+        <div class="absolute inset-0 opacity-20">
+            <img src="https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1920&q=80" 
+                 alt="Ambiente do Restaurante" 
+                 class="w-full h-full object-cover"
+                 onerror="this.style.display='none'">
+            <div class="absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-900/80 to-stone-950/60"></div>
+        </div>
+
+        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pt-12 sm:pb-14">
+            <!-- Barra Superior: Status e Botão Gerenciar -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+                <div class="inline-flex items-center gap-2.5 bg-stone-950/80 backdrop-blur-md border border-stone-800 px-3.5 py-1.5 rounded-full text-xs sm:text-sm">
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <span class="text-stone-300 font-medium">Aberto agora</span>
+                    <span class="text-stone-600">•</span>
+                    <span class="text-stone-400">Ter a Dom, 11h30 às 23h30</span>
+                </div>
+
+                <button onclick="openManageModal()" 
+                        class="inline-flex items-center gap-2 bg-stone-800/90 hover:bg-stone-700 text-cream border border-stone-700 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-lg active:scale-95">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-terracotta-400"></i>
+                    <span>Gerenciar Cardápio</span>
+                </button>
+            </div>
+
+            <!-- Identidade do Restaurante -->
+            <div class="text-center max-w-2xl mx-auto">
+                <span class="text-terracotta-400 uppercase tracking-[0.25em] text-xs font-bold block mb-2">Gastronomia Contemporânea</span>
+                <h1 id="restaurant-name" class="font-serif text-4xl sm:text-5xl md:text-6xl font-bold text-white tracking-tight mb-3">
+                    Sabor & Brasa
+                </h1>
+                <p class="text-stone-300 text-sm sm:text-base leading-relaxed">
+                    Ingredientes selecionados, fogo lento e receitas autorais preparadas na hora para despertar todos os seus sentidos.
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Barra de Busca e Filtros (Sticky no topo ao rolar) -->
+    <nav class="sticky top-0 z-30 bg-stone-950/90 backdrop-blur-xl border-b border-stone-800/80 py-4 shadow-xl">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-4">
+            <!-- Campo de Busca -->
+            <div class="relative max-w-md mx-auto">
+                <i data-lucide="search" class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" 
+                       id="search-input" 
+                       placeholder="Buscar prato, ingrediente ou sabor..." 
+                       class="w-full bg-stone-900 border border-stone-800 focus:border-terracotta-500 rounded-2xl pl-11 pr-10 py-2.5 text-sm text-white placeholder-stone-500 outline-none transition-colors">
+                <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Categorias Horizontais Roláveis -->
+            <div id="category-filters" class="flex items-center sm:justify-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                <button data-category="Todos" class="category-btn active whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-terracotta-500 text-white shadow-lg shadow-terracotta-500/20">
+                    Todos os Pratos
+                </button>
+                <button data-category="Entradas" class="category-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-stone-900 text-stone-300 hover:bg-stone-800 border border-stone-800">
+                    Entradas
+                </button>
+                <button data-category="Pratos Principais" class="category-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-stone-900 text-stone-300 hover:bg-stone-800 border border-stone-800">
+                    Pratos Principais
+                </button>
+                <button data-category="Sobremesas" class="category-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-stone-900 text-stone-300 hover:bg-stone-800 border border-stone-800">
+                    Sobremesas
+                </button>
+                <button data-category="Bebidas" class="category-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition-all bg-stone-900 text-stone-300 hover:bg-stone-800 border border-stone-800">
+                    Bebidas
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Conteúdo Principal: Grade de Pratos -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-8">
+        <!-- Contador de Resultados -->
+        <div class="flex items-center justify-between mb-6">
+            <h2 id="current-category-title" class="font-serif text-2xl sm:text-3xl font-bold text-white">Todos os Pratos</h2>
+            <span id="items-count" class="text-xs sm:text-sm text-stone-400 bg-stone-900 border border-stone-800 px-3 py-1 rounded-full">
+                0 opções
+            </span>
+        </div>
+
+        <!-- Grid Responsivo dos Cards -->
+        <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Os cards serão inseridos dinamicamente pelo JavaScript -->
+        </div>
+
+        <!-- Estado Vazio (quando a busca não encontra nada) -->
+        <div id="empty-state" class="hidden text-center py-16 px-4 bg-stone-900/50 border border-stone-800/80 rounded-3xl my-6">
+            <div class="w-16 h-16 bg-stone-800 rounded-2xl flex items-center justify-center mx-auto mb-4 text-stone-400">
+                <i data-lucide="utensils-crossed" class="w-8 h-8"></i>
+            </div>
+            <h3 class="font-serif text-xl font-bold text-white mb-2">Nenhum prato encontrado</h3>
+            <p class="text-stone-400 text-sm max-w-md mx-auto mb-6">
+                Não encontramos nenhum item correspondente à sua pesquisa ou filtro atual.
+            </p>
+            <button onclick="resetFilters()" class="bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold px-6 py-2.5 rounded-xl text-sm transition-colors">
+                Ver Cardápio Completo
+            </button>
+        </div>
+    </main>
+
+    <!-- Rodapé Discreto -->
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 mt-16 pt-8 border-t border-stone-800/80 text-center text-stone-500 text-xs sm:text-sm">
+        <p class="mb-1">Sabor & Brasa Restaurante • Rua das Oliveiras, 420 - Centro</p>
+        <p>Imagens meramente ilustrativas. Informe ao garçom caso possua alguma restrição alimentar.</p>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: VISUALIZADOR AMPLIADO DO PRATO                               -->
+    <!-- ===================================================================== -->
+    <div id="dish-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm transition-opacity">
+        <div class="bg-stone-900 border border-stone-800 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl transform transition-all relative max-h-[90vh] flex flex-col">
+            <!-- Botão Fechar -->
+            <button onclick="closeDishModal()" class="absolute top-4 right-4 z-10 bg-stone-950/80 hover:bg-stone-950 text-white p-2.5 rounded-full backdrop-blur-md border border-stone-700 transition-transform active:scale-90">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Imagem Ampliada -->
+            <div class="relative h-64 sm:h-80 w-full bg-stone-800 shrink-0">
+                <img id="modal-img" src="" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-stone-900 via-transparent to-transparent"></div>
+                <div id="modal-tags" class="absolute bottom-4 left-6 flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Detalhes do Prato -->
+            <div class="p-6 sm:p-8 overflow-y-auto space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div>
+                        <span id="modal-category" class="text-xs font-bold uppercase tracking-wider text-terracotta-400">Categoria</span>
+                        <h3 id="modal-title" class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Nome do Prato</h3>
+                    </div>
+                    <div class="bg-stone-950 border border-stone-800 px-4 py-2 rounded-2xl shrink-0 self-start">
+                        <span class="text-xs text-stone-400 block">Valor</span>
+                        <span id="modal-price" class="text-xl sm:text-2xl font-bold text-amber-400">R$ 0,00</span>
+                    </div>
+                </div>
+
+                <p id="modal-description" class="text-stone-300 text-sm sm:text-base leading-relaxed">
+                    Descrição completa do prato.
+                </p>
+
+                <!-- Lista de Ingredientes -->
+                <div class="bg-stone-950/70 border border-stone-800/80 rounded-2xl p-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-terracotta-400"></i>
+                        Ingredientes Principais
+                    </h4>
+                    <p id="modal-ingredients" class="text-sm text-stone-300">
+                        Ingredientes selecionados.
+                    </p>
+                </div>
+
+                <!-- Ações no Modal -->
+                <div class="pt-2 flex items-center justify-between gap-4 border-t border-stone-800">
+                    <button id="delete-dish-btn" onclick="" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1.5 py-2 px-3 rounded-xl hover:bg-rose-500/10 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        Remover do Cardápio
+                    </button>
+                    <button onclick="closeDishModal()" class="bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold px-6 py-3 rounded-xl text-sm transition-colors ml-auto">
+                        Fechar Visualização
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: GERENCIAR CARDÁPIO / ADICIONAR NOVO PRATO                    -->
+    <!-- ===================================================================== -->
+    <div id="manage-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-stone-900 border border-stone-800 rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+            <!-- Header do Modal -->
+            <div class="px-6 py-5 border-b border-stone-800 flex items-center justify-between bg-stone-950/50">
+                <div>
+                    <h3 class="font-serif text-xl sm:text-2xl font-bold text-white">Adicionar Novo Prato</h3>
+                    <p class="text-xs text-stone-400 mt-0.5">Os itens salvos ficam guardados no seu navegador.</p>
+                </div>
+                <button onclick="closeManageModal()" class="text-stone-400 hover:text-white p-2 rounded-xl hover:bg-stone-800 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Formulário -->
+            <form id="add-dish-form" onsubmit="handleAddDish(event)" class="p-6 overflow-y-auto space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-300 mb-1.5">Nome do Prato *</label>
+                        <input type="text" id="dish-name" required placeholder="Ex: Risoto de Cogumelos" 
+                               class="w-full bg-stone-950 border border-stone-800 focus:border-terracotta-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-300 mb-1.5">Preço (R$) *</label>
+                        <input type="number" id="dish-price" step="0.01" min="0" required placeholder="Ex: 58.90" 
+                               class="w-full bg-stone-950 border border-stone-800 focus:border-terracotta-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-300 mb-1.5">Categoria *</label>
+                        <select id="dish-category" class="w-full bg-stone-950 border border-stone-800 focus:border-terracotta-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            <option value="Entradas">Entradas</option>
+                            <option value="Pratos Principais" selected>Pratos Principais</option>
+                            <option value="Sobremesas">Sobremesas</option>
+                            <option value="Bebidas">Bebidas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-300 mb-1.5">Selo / Destaque (Opcional)</label>
+                        <select id="dish-tag" class="w-full bg-stone-950 border border-stone-800 focus:border-terracotta-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            <option value="">Nenhum</option>
+                            <option value="Mais Pedido">🔥 Mais Pedido</option>
+                            <option value="Chef Recomenda">⭐ Chef Recomenda</option>
+                            <option value="Vegetariano">🌿 Vegetariano</option>
+                            <option value="Sem Glúten">🌾 Sem Glúten</option>
+                            <option value="Novo">✨ Novo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-stone-300 mb-1.5">Descrição Apetitosa *</label>
+                    <textarea id="dish-desc" rows="2" required placeholder="Descreva o sabor, preparo e apresentação do prato..." 
+                              class="w-full bg-stone-950 border border-stone-800 focus:border-terracotta-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-stone-300 mb-1.5">Ingredientes</label>
+                    <input type="text" id="dish-ingredients" placeholder="Ex: Arroz arbóreo, mix de cogumelos frescos, parmesão..." 
+                           class="w-full bg-stone-950 border border-stone-800 focus:border-terracotta-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                </div>
+
+                <!-- Opções de Foto: URL ou Upload do Computador/Celular -->
+                <div class="bg-stone-950/70 border border-stone-800 rounded-2xl p-4 space-y-3">
+                    <label class="block text-xs font-semibold text-stone-300">Foto do Prato</label>
+                    
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <label class="flex-1 cursor-pointer bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="upload" class="w-4 h-4 text-terracotta-400"></i>
+                            <span>Escolher Foto do Dispositivo</span>
+                            <input type="file" id="dish-file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                        </label>
+                    </div>
+
+                    <div class="relative flex py-1 items-center">
+                        <div class="flex-grow border-t border-stone-800"></div>
+                        <span class="flex-shrink mx-3 text-[11px] text-stone-500 uppercase">ou cole um link de imagem</span>
+                        <div class="flex-grow border-t border-stone-800"></div>
+                    </div>
+
+                    <input type="url" id="dish-image-url" placeholder="https://exemplo.com/foto-do-prato.jpg" 
+                           class="w-full bg-stone-900 border border-stone-800 focus:border-terracotta-500 rounded-xl px-3.5 py-2 text-xs text-white outline-none">
+                    
+                    <!-- Preview da Imagem Escolhida -->
+                    <div id="image-preview-container" class="hidden mt-2 relative h-32 rounded-xl overflow-hidden border border-stone-700">
+                        <img id="image-preview" src="" alt="Pré-visualização" class="w-full h-full object-cover">
+                        <button type="button" onclick="clearImagePreview()" class="absolute top-2 right-2 bg-stone-950/80 text-white p-1.5 rounded-lg text-xs">
+                            Remover
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Botões do Formulário -->
+                <div class="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-stone-800">
+                    <button type="button" onclick="restoreDefaultMenu()" class="text-xs text-stone-400 hover:text-amber-400 underline">
+                        Restaurar cardápio padrão
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeManageModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-stone-300 hover:bg-stone-800 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold px-6 py-2.5 rounded-xl text-sm shadow-lg shadow-terracotta-500/20 transition-all">
+                            Salvar Prato
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA JAVASCRIPT DO CARDÁPIO                                         -->
+    <!-- ===================================================================== -->
+    <script>
+        // Dados iniciais do cardápio com fotos reais e confiáveis do Unsplash
+        const defaultMenu = [
+            {
+                id: 1,
+                name: "Bruschetta Rústica de Tomate Confit",
+                category: "Entradas",
+                price: 34.90,
+                description: "Fatias de pão italiano artesanal tostado na brasa com azeite extravirgem, tomates cereja confitados com ervas finas, lascas de parmesão e redução de balsâmico.",
+                ingredients: "Pão levain artesanal, tomate cereja, alho assado, manjericão fresco, queijo parmesão 12 meses e azeite extravirgem.",
+                tag: "Vegetariano",
+                image: "https://images.unsplash.com/photo-1572695157366-5e585ab2b69f?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                id: 2,
+                name: "Bolinho de Costela Defumada",
+                category: "Entradas",
+                price: 42.00,
+                description: "Porção com 6 unidades crocantes por fora e extremamente suculentas por dentro, recheadas com costela bovina desfiada por 8 horas. Acompanha aioli de alho negro.",
+                ingredients: "Costela bovina Angus, mandioca cremosa, temperos da casa, farinha panko e maionese artesanal de alho negro.",
+                tag: "Mais Pedido",
+                image: "https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                id: 3,
+                name: "Bife Ancho na Brasa com Risoto",
+                category: "Pratos Principais",
+                price: 89.90,
+                description: "Corte nobre de 320g grelhado no ponto perfeito sobre carvão vegetal, servido com cremoso risoto de queijo brie e finalização de flor de sal.",
+                ingredients: "Bife ancho Angus, arroz arbóreo, queijo brie francês, manteiga noisette, caldo de legumes natural e flor de sal.",
+                tag: "Chef Recomenda",
+                image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                id: 4,
+                name: "Salmão Grelhado ao Molho de Maracujá",
+                category: "Pratos Principais",
+                price: 78.50,
+                description: "Posta alta de salmão fresco selado com pele crocante, acompanhado de purê de mandioquinha aveludado, aspargos grelhados e redução cítrica de maracujá.",
+                ingredients: "Salmão fresco, mandioquinha, aspargos verdes, polpa de maracujá orgânico, azeite e ervas frescas.",
+                tag: "Sem Glúten",
+                image: "https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                id: 5,
+                name: "Fettuccine Trufado com Cogumelos",
+                category: "Pratos Principais",
+                price: 68.00,
+                description: "Massa fresca artesanal envolvida em creme de parmesão, azeite de trufas brancas e salteado de cogumelos paris, shimeji e shitake.",
+                ingredients: "Massa fresca de ovos caipiras, cogumelos frescos variados, creme de leite fresco, parmesão e azeite trufado.",
+                tag: "Vegetariano",
+                image: "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                id: 6,
+                name: "Petit Gâteau de Chocolate Belga",
+                category: "Sobremesas",
+                price: 32.00,
+                description: "Bolinho quente de chocolate 70% cacau com interior cremoso e derretido, servido com sorvete artesanal de baunilha de Madagascar e farofa de castanhas.",
+                ingredients: "Chocolate belga 70%, manteiga, ovos, açúcar mascavo, sorvete de fava de baunilha e castanha-do-pará.",
+                tag: "Mais Pedido",
+                image: "https://images.unsplash.com/photo-1624353365286-3f8d62daad51?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                id: 7,
+                name: "Cheesecake de Frutas Vermelhas",
+                category: "Sobremesas",
+                price: 29.50,
+                description: "Base crocante de biscoito amanteigado, creme leve de cream cheese e calda artesanal de morangos, amoras e framboesas frescas.",
+                ingredients: "Cream cheese, biscoito sablé, morango, amora, framboesa e raspas de limão siciliano.",
+                tag: "",
+                image: "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                id: 8,
+                name: "Soda Italiana de Frutas Vermelhas",
+                category: "Bebidas",
+                price: 18.90,
+                description: "Bebida refrescante preparada com xarope artesanal de frutas vermelhas, água com gás cristalina, muito gelo e folhas de hortelã fresca.",
+                ingredients: "Redução natural de frutas vermelhas, água com gás, limão e hortelã.",
+                tag: "Sem Glúten",
+                image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=80"
+            },
+            {
+                id: 9,
+                name: "Negroni Clássico Defumado",
+                category: "Bebidas",
+                price: 36.00,
+                description: "Coquetel equilibrado de gin artesanal, vermute tinto e Campari, defumado na hora com lascas de carvalho e finalizado com casca de laranja bahia.",
+                ingredients: "Gin seco, Campari, vermute rosso, gelo cristalino e twist de laranja.",
+                tag: "Chef Recomenda",
+                image: "https://images.unsplash.com/photo-1551538827-9c037cb4f32a?auto=format&fit=crop&w=800&q=80"
+            }
+        ];
+
+        // Estado da Aplicação
+        let menuItems = [];
+        let selectedCategory = 'Todos';
+        let searchQuery = '';
+        let uploadedBase64Image = '';
+
+        // Inicialização ao carregar a página
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMenuFromStorage();
+            setupEventListeners();
+            renderMenu();
+            lucide.createIcons();
+        });
+
+        // Carrega os pratos do localStorage ou usa o padrão
+        function loadMenuFromStorage() {
+            try {
+                const saved = localStorage.getItem('restaurante_cardapio_v1');
+                if (saved) {
+                    menuItems = JSON.parse(saved);
+                } else {
+                    menuItems = [...defaultMenu];
+                    saveMenuToStorage();
+                }
+            } catch (error) {
+                console.error("Erro ao ler localStorage:", error);
+                menuItems = [...defaultMenu];
+            }
+        }
+
+        function saveMenuToStorage() {
+            try {
+                localStorage.setItem('restaurante_cardapio_v1', JSON.stringify(menuItems));
+            } catch (error) {
+                showToast("Aviso: Limite de armazenamento local atingido para imagens pesadas.");
+            }
+        }
+
+        // Formata valores para Real Brasileiro (R$)
+        function formatCurrency(value) {
+            return Number(value).toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+        }
+
+        // Configura eventos de busca e filtros
+        function setupEventListeners() {
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search');
+
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase().trim();
+                clearBtn.classList.toggle('hidden', searchQuery === '');
+                renderMenu();
+            });
+
+            // Botões de categoria
+            const categoryButtons = document.querySelectorAll('.category-btn');
+            categoryButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    categoryButtons.forEach(b => {
+                        b.classList.remove('bg-terracotta-500', 'text-white', 'shadow-lg', 'shadow-terracotta-500/20');
+                        b.classList.add('bg-stone-900', 'text-stone-300', 'border', 'border-stone-800');
+                    });
+
+                    btn.classList.remove('bg-stone-900', 'text-stone-300', 'border', 'border-stone-800');
+                    btn.classList.add('bg-terracotta-500', 'text-white', 'shadow-lg', 'shadow-terracotta-500/20');
+
+                    selectedCategory = btn.getAttribute('data-category');
+                    document.getElementById('current-category-title').textContent = 
+                        selectedCategory === 'Todos' ? 'Todos os Pratos' : selectedCategory;
+                    
+                    renderMenu();
+                });
+            });
+
+            // Fechar modais ao clicar fora do conteúdo
+            document.getElementById('dish-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'dish-modal') closeDishModal();
+            });
+            document.getElementById('manage-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'manage-modal') closeManageModal();
+            });
+        }
+
+        // Renderiza os cards dos pratos na tela
+        function renderMenu() {
+            const grid = document.getElementById('menu-grid');
+            const emptyState = document.getElementById('empty-state');
+            const itemsCount = document.getElementById('items-count');
+
+            // Filtragem combinada (Categoria + Busca por texto)
+            const filtered = menuItems.filter(item => {
+                const matchesCategory = selectedCategory === 'Todos' || item.category === selectedCategory;
+                const matchesSearch = !searchQuery || 
+                    item.name.toLowerCase().includes(searchQuery) ||
+                    item.description.toLowerCase().includes(searchQuery) ||
+                    (item.ingredients && item.ingredients.toLowerCase().includes(searchQuery));
+                return matchesCategory && matchesSearch;
+            });
+
+            itemsCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'opção' : 'opções'}`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const fallbackImg = "https://placehold.co/800x600/292524/faf7f2?text=Foto+do+Prato";
+
+            grid.innerHTML = filtered.map(item => `
+                <article onclick="openDishModal(${item.id})" 
+                         class="group bg-stone-900 border border-stone-800/90 hover:border-terracotta-500/50 rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl hover:shadow-black/50 transition-all duration-300 cursor-pointer flex flex-col">
+                    
+                    <!-- Container da Foto -->
+                    <div class="relative h-56 w-full overflow-hidden bg-stone-800">
+                        <img src="${item.image || fallbackImg}" 
+                             alt="${item.name}" 
+                             loading="lazy"
+                             onerror="this.onerror=null; this.src='${fallbackImg}';"
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        
+                        <!-- Gradiente sutil para leitura das badges -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-stone-950/80 via-transparent to-black/20"></div>
+
+                        <!-- Tag de Destaque -->
+                        ${item.tag ? `
+                            <span class="absolute top-3.5 left-3.5 bg-stone-950/85 backdrop-blur-md text-amber-300 border border-amber-500/30 text-xs font-semibold px-3 py-1 rounded-full shadow-md">
+                                ${item.tag}
+                            </span>
+                        ` : ''}
+
+                        <!-- Ícone de Ampliar no Hover -->
+                        <div class="absolute top-3.5 right-3.5 bg-stone-950/75 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                        </div>
+
+                        <!-- Badge de Preço em Destaque sobre a foto -->
+                        <div class="absolute bottom-3.5 right-3.5 bg-stone-950/95 backdrop-blur-md border border-stone-700/80 px-3.5 py-1.5 rounded-2xl shadow-xl">
+                            <span class="text-base sm:text-lg font-bold text-amber-400 tracking-tight">
+                                ${formatCurrency(item.price)}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Informações do Card -->
+                    <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-terracotta-400 block mb-1">
+                                ${item.category}
+                            </span>
+                            <h3 class="font-serif text-xl font-bold text-white group-hover:text-terracotta-400 transition-colors line-clamp-1 mb-2">
+                                ${item.name}
+                            </h3>
+                            <p class="text-stone-400 text-sm leading-relaxed line-clamp-2">
+                                ${item.description}
+                            </p>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-stone-800/80 flex items-center justify-between text-xs text-stone-400">
+                            <span class="group-hover:text-cream transition-colors font-medium">Ver foto e detalhes</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-terracotta-400 group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        // Abre o Modal com a Foto Ampliada e Detalhes
+        function openDishModal(id) {
+            const dish = menuItems.find(item => item.id === id);
+            if (!dish) return;
+
+            const fallbackImg = "https://placehold.co/800x600/292524/faf7f2?text=Foto+do+Prato";
+            const modalImg = document.getElementById('modal-img');
+            modalImg.src = dish.image || fallbackImg;
+            modalImg.onerror = () => { modalImg.src = fallbackImg; };
+
+            document.getElementById('modal-category').textContent = dish.category;
+            document.getElementById('modal-title').textContent = dish.name;
+            document.getElementById('modal-price').textContent = formatCurrency(dish.price);
+            document.getElementById('modal-description').textContent = dish.description;
+            document.getElementById('modal-ingredients').textContent = dish.ingredients || "Ingredientes selecionados frescos diariamente pela nossa cozinha.";
+
+            const tagsContainer = document.getElementById('modal-tags');
+            tagsContainer.innerHTML = dish.tag 
+                ? `<span class="bg-stone-950/90 text-amber-300 border border-amber-500/30 text-xs font-semibold px-3.5 py-1.5 rounded-full">${dish.tag}</span>`
+                : '';
+
+            // Configura botão de remoção
+            const deleteBtn = document.getElementById('delete-dish-btn');
+            deleteBtn.onclick = () => deleteDish(dish.id);
+
+            const modal = document.getElementById('dish-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeDishModal() {
+            const modal = document.getElementById('dish-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        // Abre e fecha o Modal de Gerenciamento
+        function openManageModal() {
+            const modal = document.getElementById('manage-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeManageModal() {
+            const modal = document.getElementById('manage-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+            document.getElementById('add-dish-form').reset();
+            clearImagePreview();
+        }
+
+        // Lê arquivo de imagem local via FileReader
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedBase64Image = e.target.result;
+                document.getElementById('image-preview').src = uploadedBase64Image;
+                document.getElementById('image-preview-container').classList.remove('hidden');
+                document.getElementById('dish-image-url').value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImagePreview() {
+            uploadedBase64Image = '';
+            document.getElementById('dish-file').value = '';
+            document.getElementById('image-preview-container').classList.add('hidden');
+        }
+
+        // Adiciona novo prato ao cardápio
+        function handleAddDish(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('dish-name').value.trim();
+            const price = parseFloat(document.getElementById('dish-price').value);
+            const category = document.getElementById('dish-category').value;
+            const tag = document.getElementById('dish-tag').value;
+            const description = document.getElementById('dish-desc').value.trim();
+            const ingredients = document.getElementById('dish-ingredients').value.trim();
+            const urlInput = document.getElementById('dish-image-url').value.trim();
+
+            const finalImage = uploadedBase64Image || urlInput || "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80";
+
+            const newDish = {
+                id: Date.now(),
+                name,
+                price,
+                category,
+                tag,
+                description,
+                ingredients,
+                image: finalImage
+            };
+
+            menuItems.unshift(newDish);
+            saveMenuToStorage();
+            renderMenu();
+            closeManageModal();
+            showToast(`"${name}" adicionado ao cardápio!`);
+        }
+
+        // Remove um prato
+        function deleteDish(id) {
+            menuItems = menuItems.filter(item => item.id !== id);
+            saveMenuToStorage();
+            closeDishModal();
+            renderMenu();
+            showToast("Prato removido do cardápio.");
+        }
+
+        // Restaura os pratos originais
+        function restoreDefaultMenu() {
+            menuItems = [...defaultMenu];
+            saveMenuToStorage();
+            renderMenu();
+            closeManageModal();
+            showToast("Cardápio padrão restaurado!");
+        }
+
+        // Limpa busca e filtros
+        function clearSearch() {
+            const searchInput = document.getElementById('search-input');
+            searchInput.value = '';
+            searchQuery = '';
+            document.getElementById('clear-search').classList.add('hidden');
+            renderMenu();
+        }
+
+        function resetFilters() {
+            clearSearch();
+            const firstBtn = document.querySelector('.category-btn[data-category="Todos"]');
+            if (firstBtn) firstBtn.click();
+        }
+
+        // Exibe notificação elegante na tela
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
