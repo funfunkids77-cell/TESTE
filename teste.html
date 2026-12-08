@@ -73,6 +73,21 @@
       <p id="modal-message" class="text-sm text-slate-600 mb-4 leading-relaxed font-normal">Tem certeza que deseja continuar?</p>
 
       <!-- Cartão de detalhes do lançamento (preenchido dinamicamente ao excluir) -->
+      <div id="modal-details-card" class="hidden bg-slate-50/90 rounded-2xl p-3.5 mb-5 border border-slate-200/80 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span id="modal-detail-desc" class="text-xs font-semibold text-slate-800 truncate"></span>
+          <span id="modal-detail-amount" class="text-xs font-semibold text-sky-700 whitespace-nowrap"></span>
+        </div>
+        <p id="modal-detail-meta" class="text-[11px] font-light text-slate-500"></p>
+      </div>
+
+      <div class="flex justify-end gap-2.5">
+        <button id="modal-cancel" type="button" class="px-4 py-2 rounded-2xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+        <button id="modal-confirm" type="button" class="px-4 py-2 rounded-2xl text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 transition shadow-sm shadow-sky-200">Sim, excluir</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal para Adicionar Nova Pessoa -->
   <div id="add-person-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4">
     <div class="bg-white rounded-3xl shadow-xl max-w-md w-full p-6 border border-slate-200/80">
@@ -629,19 +644,59 @@
       }
 
       // =========================================================================
-      // 3. ESTADO DA APLICAÇÃO
+      // 4. FORMATAÇÃO, NOTIFICAÇÕES (TOAST) E MODAL DE CONFIRMAÇÃO
       // =========================================================================
-      let state = {
-        activeTab: 'all', // 'all' | 'p1' | 'p2' | 'p3'
-        filterMonth: 'ALL',
-        filterCategory: 'ALL',
-        filterType: 'ALL',
-        searchQuery: '',
-        data: loadStateFromStorage(),
-      };
+      function formatCurrency(value) {
+        const num = Number(value) || 0;
+        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
 
-      let categoryChartInstance = null;
-      let trendLineChartInstance = null;
+      function formatDateBR(dateStr) {
+        if (!dateStr || typeof dateStr !== 'string') return '—';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
+      function formatMonthLabel(ymStr) {
+        if (!ymStr || !ymStr.includes('-')) return ymStr;
+        const [year, month] = ymStr.split('-');
+        const monthNames = [
+          'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+          'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
+        ];
+        const idx = parseInt(month, 10) - 1;
+        const mLabel = monthNames[idx] || month;
+        return `${mLabel}/${year}`;
+      }
+
+      function getCategoryColor(categoryName) {
+        const found = CATEGORIES.find((c) => c.name === categoryName);
+        return found ? found.color : '#94A3B8';
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const palette =
+          type === 'error'
+            ? 'bg-rose-50 text-rose-800 border-rose-200'
+            : type === 'info'
+            ? 'bg-slate-800 text-white border-slate-700'
+            : 'bg-white text-slate-800 border-sky-200';
+
+        toast.className = `px-4 py-2.5 rounded-2xl border shadow-md text-xs font-medium transition-all duration-300 ${palette}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 250);
+        }, 2800);
+      }
 
       // Modal de Confirmação Customizado com suporte a detalhes (lançamento ou pessoa)
       function askConfirmation({ title, subtitle, message, details = null, confirmLabel = 'Sim, excluir' }) {
@@ -851,32 +906,6 @@
         }
       }
 
-      function updateTabsVisualState() {
-        document.querySelectorAll('.tab-btn').forEach((btn) => {
-          const tabId = btn.getAttribute('data-tab');
-          const isActive = tabId === state.activeTab;
-          if (isActive) {
-            btn.className =
-              'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-semibold bg-sky-500 text-white shadow-sm shadow-sky-200/70 transition whitespace-nowrap';
-          } else {
-            btn.className =
-              'tab-btn group flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-medium text-slate-600 hover:bg-slate-100/90 transition whitespace-nowrap';
-          }
-        });
-
-        const badge = document.getElementById('active-view-badge');
-        if (state.activeTab === 'all') {
-          badge.textContent = 'Visão Geral (3 Pessoas)';
-          badge.className = 'px-3.5 py-1.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-100';
-        } else {
-          const personName = state.data.names[state.activeTab];
-          badge.textContent = `Participante: ${personName}`;
-          const st = PERSON_STYLES[state.activeTab];
-          badge.className = `px-3.5 py-1.5 rounded-full text-xs font-medium ${st.badgeBg} ${st.badgeText} border ${st.border}`;
-          document.getElementById('tx-person').value = state.activeTab;
-        }
-      }
-
       function renderSummaryCards(filteredTx) {
         let income = 0;
         let expense = 0;
@@ -1022,6 +1051,10 @@
         slateGradient.addColorStop(0, 'rgba(100, 116, 139, 0.16)');
         slateGradient.addColorStop(1, 'rgba(100, 116, 139, 0.0)');
 
+        if (typeof Chart === 'undefined') {
+          return;
+        }
+
         trendLineChartInstance = new Chart(ctx, {
           type: 'line',
           data: {
@@ -1133,8 +1166,15 @@
           categoryChartInstance.destroy();
         }
 
+        if (typeof Chart === 'undefined') {
+          emptyOverlay.classList.remove('hidden');
+          emptyOverlay.querySelector('span').textContent = 'Gráfico indisponível no momento (modo offline)';
+          return;
+        }
+
         if (labels.length === 0) {
           emptyOverlay.classList.remove('hidden');
+          emptyOverlay.querySelector('span').textContent = 'Nenhuma despesa para exibir no período';
           return;
         }
         emptyOverlay.classList.add('hidden');
@@ -1593,13 +1633,20 @@
       // 10. INICIALIZAÇÃO
       // =========================================================================
       function init() {
-        document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+        const dateInput = document.getElementById('tx-date');
+        if (dateInput) {
+          dateInput.value = new Date().toISOString().slice(0, 10);
+        }
         populateDropdownOptions();
         bindEvents();
         renderAll();
       }
 
-      document.addEventListener('DOMContentLoaded', init);
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
     })();
   </script>
 </body>
